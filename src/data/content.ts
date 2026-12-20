@@ -75,6 +75,7 @@ export const projects: Project[] = [
     kicker: 'Projektleitung · Hanseatic Consulting',
     title: 'Rechnungsprüfung automatisiert, Order Management neu gedacht',
     org: 'Hanseatic Consulting, Hamburg',
+    logo: 'hc',
     period: '2021 – heute',
     problem: 'Kundenunternehmen mit manuellen, schlecht dokumentierten Prozessen im Order Management und der Rechnungsprüfung.',
     approach:
@@ -106,7 +107,7 @@ export const timeline: Station[] = [
   { period: '09/2025 – 01/2026', title: 'Auslandssemester', org: 'Beijing Normal University', text: 'M.Sc. World Economy and China an einer der zehn besten Universitäten Chinas.', type: 'edu', logos: ['bnu'] },
   { period: '10/2024 – 01/2027', title: 'M.Sc. Wirtschaftsingenieurwesen', org: 'Universität Hamburg · HAW · HSU', text: 'Schwerpunkt Produktentwicklung, Masterarbeit am Fraunhofer IAPT.', type: 'edu', logos: ['uhh', 'haw', 'hsu'] },
   { period: '2023 – 2024', title: 'Bachelorand, Werkstudent, Praktikant', org: 'Stäubli', text: 'Montage-Prototyp (+47 %), Materialfluss-Simulation, Einkaufs-Cockpit, Bestandsprognose.', type: 'work', logos: ['stb'] },
-  { period: '04/2021 – heute', title: 'Vorstand & Projektleitung', org: 'Hanseatic Consulting', text: 'Vorstand Finanzen und Recht, Projekte zu Prozessoptimierung und Automatisierung.', type: 'work' },
+  { period: '04/2021 – heute', title: 'Vorstand & Projektleitung', org: 'Hanseatic Consulting', text: 'Vorstand Finanzen und Recht, Projekte zu Prozessoptimierung und Automatisierung.', type: 'work', logos: ['hc'] },
   { period: '11/2020 – 04/2024', title: 'B.Sc. Wirtschaftsingenieurwesen', org: 'Universität Hamburg · HAW', text: 'Schwerpunkt Operations und Supply Chain Management, Bachelorarbeit bei Stäubli.', type: 'edu', logos: ['uhh', 'haw'] },
 ];
 

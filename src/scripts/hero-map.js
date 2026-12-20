@@ -1,5 +1,5 @@
 // Hintergrund des Einstiegs: Punktkarte Europa–Asien mit Hamburg, Peking und Flugbogen.
-// Die Logos steigen nach dem Druck des Namens aus ihrer Stadt auf und schweben blass im Hintergrund;
+// Die Logos steigen schon während des Drucks aus ihrer Stadt auf und schweben blass im Hintergrund;
 // in der Nähe des Zeigers werden sie heller (im hellen Design ganz nah farbig). Demo: claude/website/hero-skyline.html
 import MASK from '../data/eurasia-mask.json';
 
@@ -115,7 +115,7 @@ export function initHeroMap() {
       const r = M.narrow ? b.restN : b.rest;
       const rx = r[0] * w - (M.narrow ? 0 : ew / 2), ry = Math.min(r[1] * h, h - eh - 20) - eh / 2;
       const c = b.city === 'bj' ? M.bj : M.hh, sx = M.left + c[0] - ew / 2, sy = M.top + c[1] - eh / 2;
-      const e = flyT0 < 0 ? 0 : reduce ? 1 : easeOut(clamp((t - flyT0 - i * 140) / 1500));
+      const e = flyT0 < 0 ? 0 : reduce ? 1 : easeOut(clamp((t - flyT0 - i * 260) / 1500));
       const bob = reduce ? 0 : Math.sin(t * 0.0007 + i * 1.7) * 5 * e;
       const x = lerp(sx, rx, e), y = lerp(sy, ry, e) + bob - Math.sin(e * Math.PI) * 60;
       const d = Math.hypot(ptr.x - (hr.left + x + ew / 2), ptr.y - (hr.top + y + eh / 2));
@@ -139,8 +139,9 @@ export function initHeroMap() {
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { readColors(); kick(); });
   new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); if (visible) kick(); }).observe(hero);
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) kick(); });
-  const onStart = () => { revealT0 = performance.now() + (reduce ? 0 : 500); flyT0 = -1; kick(); };
-  const onDone = () => { flyT0 = performance.now(); kick(); if (reduce) setTimeout(kick, 50); };
+  // Logos fliegen gleichzeitig mit dem Druck los (kurz nach dem Start, damit Hamburg auf der Karte schon da ist)
+  const onStart = () => { const now = performance.now(); revealT0 = now + (reduce ? 0 : 500); flyT0 = now + (reduce ? 0 : 650); kick(); };
+  const onDone = () => { if (flyT0 < 0) flyT0 = performance.now(); kick(); if (reduce) setTimeout(kick, 50); };
   addEventListener('hero:print-start', onStart);
   addEventListener('hero:printed', onDone);
   if (window.__heroState === 'printing') onStart();
