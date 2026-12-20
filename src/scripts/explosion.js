@@ -32,7 +32,7 @@ export function initExplosion(THREE) {
   const alu = new THREE.MeshStandardMaterial({ color: 0xaab4c0, metalness: 0.7, roughness: 0.45 });
   const jawMat = new THREE.MeshStandardMaterial({ color: 0x2f6fd6, metalness: 0.3, roughness: 0.45 });
   const padMat = new THREE.MeshStandardMaterial({ color: 0xff8a2a, metalness: 0, roughness: 0.6 });
-  const tubeMat = new THREE.MeshStandardMaterial({ color: 0xd8e6f2, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.35 });
+  const tubeMat = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
   const drillMat = new THREE.MeshStandardMaterial({ color: 0x2b8a5e, metalness: 0.1, roughness: 0.5 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x23272e, metalness: 0.2, roughness: 0.6 });
   const accentMat = new THREE.MeshStandardMaterial({ color: 0xff9440, emissive: 0xff9440, emissiveIntensity: 0.5 });
@@ -106,13 +106,25 @@ export function initExplosion(THREE) {
   const collar = mk(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 24), steelDark); collar.position.set(0, 1.56, 0); grip.add(collar);
   const mag = mk(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 24, 1, true), tubeMat); mag.position.set(0, 2.12, 0); grip.add(mag);
   const magBalls = []; for (let i = 0; i < 9; i++) { const mb = new THREE.Mesh(ballGeo, ballMat); mb.position.set(0, 1.68 + i * 0.105, 0); grip.add(mb); magBalls.push(mb); }
-  const body = mk(new THREE.CapsuleGeometry(0.24, 0.85, 8, 20), darkMat); body.position.set(0, 2.1, 0.34); grip.add(body);
-  for (const y of [1.85, 2.1, 2.35]) { const r = mk(new THREE.TorusGeometry(0.245, 0.02, 8, 32), padMat); r.rotation.x = Math.PI / 2; r.position.set(0, y, 0.34); grip.add(r); }
-  const bridge = mk(new THREE.BoxGeometry(0.2, 0.18, 0.4), darkMat); bridge.position.set(0, 2.72, 0.17); grip.add(bridge);
+  const body = mk(new THREE.CapsuleGeometry(0.24, 0.85, 8, 20), darkMat); body.position.set(0, 2.1, -0.34); grip.add(body);
+  for (const y of [1.85, 2.1, 2.35]) { const r = mk(new THREE.TorusGeometry(0.245, 0.02, 8, 32), padMat); r.rotation.x = Math.PI / 2; r.position.set(0, y, -0.34); grip.add(r); }
+  const bridge = mk(new THREE.BoxGeometry(0.2, 0.18, 0.4), darkMat); bridge.position.set(0, 2.72, -0.17); grip.add(bridge);
   const capTop = mk(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 24), darkMat); capTop.position.set(0, 2.68, 0); grip.add(capTop);
   const pushBtn = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 24), padMat); pushBtn.position.set(0, 2.8, 0); grip.add(pushBtn);
   grip.position.set(0.15, 0, 0);
   fpart('grip', grip, [0, 3.2, 1.2], 'Befüllgriff mit Push-Button');
+  // Kugelvorrat mit durchsichtigem Schlauch bis oben in den Griff
+  const hoseCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.75, 1.05, -1.05), new THREE.Vector3(-1.7, 1.9, -1.0), new THREE.Vector3(-1.3, 3.25, -0.7),
+    new THREE.Vector3(-0.55, 3.55, -0.25), new THREE.Vector3(-0.05, 3.25, 0), new THREE.Vector3(0.15, 2.95, 0)]);
+  const feed = new THREE.Group();
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 120, 0.085, 20, false), tubeMat); feed.add(hose);
+  for (const tt of [0.0, 1.0]) { const pt = hoseCurve.getPoint(tt); const clamp = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 20), steelDark); clamp.position.copy(pt); clamp.lookAt(pt.clone().add(hoseCurve.getTangent(tt))); clamp.rotateX(Math.PI / 2); feed.add(clamp); }
+  const post = mk(new THREE.CylinderGeometry(0.06, 0.06, 2.35, 16), alu); post.position.set(-1.75, -0.55, -1.05); feed.add(post);
+  const bowl = mk(new THREE.LatheGeometry([[0.08, 0], [0.12, 0.02], [0.42, 0.3], [0.46, 0.42], [0.44, 0.42], [0.1, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)), 40), tubeMat); bowl.position.set(-1.75, 0.62, -1.05); feed.add(bowl);
+  const heap = []; for (let i = 0; i < 26; i++) { const a = i * 2.4, rr = 0.06 + (i % 7) * 0.045; const hb = new THREE.Mesh(ballGeo, ballMat); hb.position.set(-1.75 + Math.cos(a) * rr, 0.68 + (i % 3) * 0.06 + rr * 0.4, -1.05 + Math.sin(a) * rr); feed.add(hb); heap.push(hb); }
+  const hoseBalls = []; for (let i = 0; i < 26; i++) { const hb = new THREE.Mesh(ballGeo, ballMat); feed.add(hb); hoseBalls.push(hb); }
+  fpart('feed', feed, [-2.5, 2.5, -1], 'Kugelvorrat mit Schlauch');
   // Antrieb: Schrittmotor (NEMA) im eigenen Gehäuse, zur Kamera offen
   fpart('drive', (() => {
     const g = new THREE.Group();
@@ -162,10 +174,11 @@ export function initExplosion(THREE) {
     spring: addLabel(parts.spring.label, parts.spring.g, [-0.6, -0.45, 0]),
     jawA: addLabel(fx.jawA.label, fx.jawA.g, [-0.6, 0.45, 1.3]),
     rails: addLabel(fx.rails.label, fx.rails.g, [-0.6, -1.75, -1.6]),
-    grip: addLabel(fx.grip.label, fx.grip.g, [0, 3.15, 0]),
+    grip: addLabel(fx.grip.label, fx.grip.g, [0.55, 2.35, 0.3]),
+    feed: addLabel(fx.feed.label, fx.feed.g, [-1.35, 3.6, -0.7]),
     drive: addLabel(fx.drive.label, fx.drive.g, [3.55, 0.95, 0]),
   };
-  const groups = { explode: ['housing', 'swivel', 'race1', 'race2', 'oring', 'valve', 'spring'], fixture: ['jawA', 'rails', 'grip', 'drive'] };
+  const groups = { explode: ['housing', 'swivel', 'race1', 'race2', 'oring', 'valve', 'spring'], fixture: ['jawA', 'rails', 'grip', 'feed', 'drive'] };
   const v3 = new THREE.Vector3();
 
   // ---------- Zeitleiste über den Scrollfortschritt ----------
@@ -209,6 +222,8 @@ export function initExplosion(THREE) {
     for (const f of Object.values(fx)) { f.g.position.copy(f.from).multiplyScalar(1 - fxIn); f.g.traverse((o) => { if (o.material && o.material !== tubeMat) { o.material.transparent = fxIn < 1; o.material.opacity = Math.max(0.05, fxIn); } }); }
     // Kugeln im Rohr
     const filling = fill > 0 && fill < 1;
+    const flow = filling && !reduce ? (t * 0.35) % (1 / hoseBalls.length) : 0;
+    hoseBalls.forEach((hb, i) => { const u = Math.min(1, i / hoseBalls.length + flow); hb.position.copy(hoseCurve.getPoint(u)); hb.visible = fill < 0.999 || i < 4; });
     fall.forEach((b, i) => { b.visible = filling && i < 2; if (b.visible) { const ph = ((t * 1.6 + i * 0.5) % 1); b.position.set(0.15, 1.6 - ph * 0.62, 0); } });
     pushBtn.position.y = 2.8 - (filling && !reduce ? Math.max(0, Math.sin(t * 6.2)) * 0.06 : 0);
     magBalls.forEach((mb, i) => { mb.visible = fill < 0.999 && i < 9 - Math.floor(fill * 6); });
