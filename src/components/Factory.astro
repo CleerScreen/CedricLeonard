@@ -1,0 +1,158 @@
+---
+// Methoden-Fabrik: zehn Szenen, in denen Methoden aus meinem Werdegang sichtbar werden.
+---
+<section class="section fab" id="fabrik">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>Methoden-Fabrik</p>
+    <h2 class="section-title" data-reveal>Eine Fabrik, in der meine Methoden arbeiten</h2>
+    <p class="lead fab-lead" data-reveal>Vom Lieferanten-Tor bis zum Versand: In zehn kleinen Szenen steckt jeweils eine Methode, die ich angewendet habe oder aus dem Studium kenne. Klicken Sie auf eine Szene und schalten Sie Methoden ein, um den Unterschied zu sehen.</p>
+    <div class="fab-app">
+  <div class="kpis" aria-live="off">
+    <div class="kpi"><span>Uhrzeit</span><strong id="k-time">06:00</strong></div>
+    <div class="kpi"><span>Strompreis</span><strong><i class="sig" id="k-sig"></i><b id="k-price" style="font-weight:500">9,5 ct</b></strong></div>
+    <div class="kpi"><span>Durchsatz</span><strong id="k-tp">0 / Min.</strong></div>
+    <div class="kpi"><span>Warten vor Montage</span><strong id="k-queue">0</strong></div>
+    <div class="kpi"><span>Strom je Druckteil</span><strong id="k-cost">–</strong></div>
+    <div class="kpi"><span>Versendet</span><strong id="k-ship">0</strong></div>
+  </div>
+  <div class="stage">
+    <div class="view" id="view">
+      <canvas id="cv" aria-label="Animierte 3D-Fabrik mit zehn Szenen: Lieferanten-Tor, Kanban-Regal, Fertigung, 3D-Druck, Montage, Prüfung, Shopfloor-Meeting, Leitstand, Versand und Routenzug" role="img"></canvas>
+      <div class="labels" id="labels"></div>
+      <p class="hint">Ziehen zum Drehen · Szene antippen</p>
+      <div class="board-ov" id="board-ov" role="dialog" aria-modal="false" aria-labelledby="wb-title" aria-hidden="true">
+        <div class="wboard">
+          <div class="wboard-head"><h3 id="wb-title">Shopfloor-Board · Cedric Leonard Schwandt</h3><span>Schicht: Berufseinstieg</span></div>
+          <div class="wtiles" id="wtiles"></div>
+          <div class="wboard-foot"><span>Zahlen aus meinem Werdegang, keine Ergebnisse der Masterarbeit.</span><button type="button" class="wclose" id="wclose">Zurück zur Fabrik</button></div>
+        </div>
+      </div>
+    </div>
+    <aside class="side" id="side" aria-live="polite"><p>Die Fabrik wird geladen …</p></aside>
+  </div>
+  <div class="controls">
+    <span class="label">Tempo</span>
+    <div class="seg" role="group" aria-label="Tempo">
+      <button type="button" id="sp1" data-sp="1" aria-pressed="true">1×</button>
+      <button type="button" id="sp3" data-sp="3" aria-pressed="false">3×</button>
+      <button type="button" id="sp0" data-sp="0" aria-pressed="false">Pause</button>
+    </div>
+  </div>
+  <div class="notes">
+    <p>Tipp: Ein Klick auf das Shopfloor-Meeting fährt die Kamera heran und öffnet das Board mit Zahlen aus meinem Werdegang.</p>
+    <p>Alle Abläufe und Zahlen in der Simulation sind ausgedacht und dienen nur der Veranschaulichung. Ein Tag dauert hier 48 Sekunden.</p>
+  </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initFactory } from '../scripts/factory.js';
+  const sec = document.getElementById('fabrik');
+  if (sec) {
+    let started = false;
+    const go = async () => {
+      if (started) return;
+      started = true;
+      const THREE = await import('three');
+      initFactory(THREE);
+    };
+    new IntersectionObserver((entries, io) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); go(); }
+    }, { rootMargin: '600px 0px' }).observe(sec);
+  }
+</script>
+
+<style is:global>
+.fab .fab-lead { margin-top: 18px; }
+.fab .fab-app { margin-top: 40px; }
+.fab .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px 16px 0 0; background: var(--bg-2); }
+.fab .kpi { padding: 12px 16px; border-left: 1px solid var(--line); min-width: 0; }
+.fab .kpi:first-child { border-left: 0; }
+.fab .kpi span { display: block; font-size: .75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fab .kpi strong { font: 500 clamp(1rem, 1.7vw, 1.3rem)/1.3 var(--font-mono); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 8px; }
+.fab .kpi .sig { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.fab .kpi .sig.cheap { background: var(--accent-2); }
+.fab .kpi .sig.dear { background: var(--hot); }
+
+.fab .stage { display: grid; grid-template-columns: minmax(0, 1fr) 350px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 16px 16px; overflow: hidden; }
+.fab .view { position: relative; min-width: 0; aspect-ratio: 16 / 10; max-height: 700px; width: 100%; background: var(--bg); touch-action: pan-y; cursor: grab; }
+.fab .view.drag { cursor: grabbing; }
+.fab .view canvas { display: block; width: 100%; height: 100%; }
+.fab .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fab .tag { position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); font-size: .74rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: border-color .2s; }
+.fab .tag b { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-2); font: 500 .68rem var(--font-mono); }
+.fab .tag:hover, .fab .tag[aria-pressed="true"] { border-color: var(--accent); }
+.fab .tag[aria-pressed="true"] b { background: var(--accent); color: #111; }
+.fab .hint { position: absolute; left: 12px; bottom: 10px; font-size: .74rem; color: var(--muted); pointer-events: none; }
+.fab .labels { transition: opacity .3s; }
+.fab .view.zoomed .labels, .fab .view.zoomed .hint { opacity: 0; pointer-events: none; }
+.fab .view.zoomed .labels .tag { pointer-events: none; }
+.fab .board-ov { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(10px, 3vw, 28px); opacity: 0; pointer-events: none; transition: opacity .35s; background: color-mix(in srgb, var(--bg) 35%, transparent); }
+.fab .board-ov.on { opacity: 1; pointer-events: auto; }
+.fab .wboard { width: min(680px, 100%); max-height: 100%; overflow: auto; background: #f3f1ea; color: #1b2330; border-radius: 12px; border: 7px solid #c9ccd2; box-shadow: 0 30px 70px -30px rgba(0,0,0,.7); padding: clamp(12px, 2.4vw, 22px); display: grid; gap: 14px; }
+.fab .wboard-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid #1b2330; padding-bottom: 8px; }
+.fab .wboard-head h3 { font-size: clamp(1.05rem, 2.2vw, 1.35rem); color: #1b2330; }
+.fab .wboard-head span { font: 500 .74rem var(--font-mono); color: #4a5566; }
+.fab .wtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fab .wtile { background: #fff; border-radius: 7px; padding: 10px 10px 9px; border-top: 6px solid var(--c); display: grid; gap: 3px; align-content: start; min-width: 0; }
+.fab .wtile strong { font: 600 clamp(1.15rem, 2.4vw, 1.6rem)/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: #1b2330; }
+.fab .wtile span { font-size: .8rem; color: #2b3442; line-height: 1.35; }
+.fab .wtile small { font-size: .7rem; color: #6b7482; line-height: 1.3; }
+.fab .wboard-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .76rem; color: #4a5566; }
+.fab .wclose { border: 0; background: #1b2330; color: #fff; border-radius: 999px; padding: 8px 16px; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.fab .wclose:focus-visible { outline: 2px solid #ff9440; outline-offset: 3px; }
+.fab .side .open-board { justify-self: start; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+@media (max-width: 640px) { .fab .wtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fab .wtile small { display: none; } }
+
+.fab .side { border-left: 1px solid var(--line); background: var(--bg-2); padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; max-height: 700px; overflow: auto; }
+.fab .side h2 { font-size: 1.3rem; }
+.fab .side .kicker { font: 500 .78rem var(--font-mono); color: var(--accent); }
+.fab .side p { color: var(--muted); font-size: .95rem; }
+.fab .side .where { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 4px; }
+.fab .side .where span { font-size: .78rem; color: var(--muted); }
+.fab .side .where p { color: var(--text); }
+.fab .badge { justify-self: start; display: inline-block; font: 500 .7rem var(--font-mono); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.fab .badge.done { background: color-mix(in srgb, var(--accent-2) 18%, transparent); color: var(--accent-2); }
+.fab .badge.know { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+.fab .list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fab .list button { width: 100%; text-align: left; display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+.fab .list button:hover { border-color: var(--line); background: var(--surface); }
+.fab .list b { font: 500 .78rem var(--font-mono); color: var(--accent); }
+.fab .list span { display: grid; }
+.fab .list em { font-style: normal; font-size: .8rem; color: var(--muted); }
+.fab .back { justify-self: start; background: none; border: 0; padding: 0; color: var(--muted); font-size: .85rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.fab .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; text-align: left; width: 100%; }
+.fab .toggle[aria-pressed="true"] { border-color: var(--accent-2); }
+.fab .toggle .sw { width: 38px; height: 22px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+.fab .toggle .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text); transition: transform .2s; }
+.fab .toggle[aria-pressed="true"] .sw { background: var(--accent-2); }
+.fab .toggle[aria-pressed="true"] .sw::after { transform: translateX(16px); background: var(--bg); }
+.fab .toggle small { display: block; color: var(--muted); font-size: .8rem; }
+
+.fab .controls { display: flex; flex-wrap: wrap; gap: 10px; padding-block: 14px 0; align-items: center; }
+.fab .controls .label { font-size: .84rem; color: var(--muted); margin-right: 4px; }
+.fab .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg-2); }
+.fab .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.fab .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.fab .notes { padding-block: 28px 56px; color: var(--muted); font-size: .9rem; max-width: 76ch; display: grid; gap: 8px; }
+.fab .notes strong { color: var(--text); }
+
+@media (max-width: 980px) {
+  .fab .stage { grid-template-columns: 1fr; }
+  .fab .side { border-left: 0; border-top: 1px solid var(--line); max-height: none; }
+  .fab .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fab .kpi:nth-child(4) { border-left: 0; }
+  .fab .kpi:nth-child(n+4) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .fab .view { aspect-ratio: 1 / 1; }
+  .fab .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fab .kpi:nth-child(odd) { border-left: 0; } .fab .kpi:nth-child(even) { border-left: 1px solid var(--line); }
+  .fab .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .fab .tag { font-size: .7rem; padding: 2px 3px 2px 3px; }
+  .fab .tag .nm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .fab .toggle .sw, .fab .toggle .sw::after { transition: none; } }
+
+</style>
