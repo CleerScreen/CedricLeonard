@@ -1,0 +1,30 @@
+---
+// Logo einer Station: einfarbig in Ruhe, farbig beim Darüberfahren über die Karte bzw. den Eintrag.
+import { logos, type LogoKey } from '../data/logos';
+interface Props { k: LogoKey; h?: number }
+const { k, h = 30 } = Astro.props;
+const L = logos[k];
+const height = Math.round(h * (L.scale ?? 1));
+const width = Math.round(height * L.ratio);
+---
+<span class="org-logo" style={`--h:${height}px`}>
+  <img class="m" src={`/logos/${k}-mono.png`} alt={L.name} width={width} height={height} loading="lazy" decoding="async" />
+  <img class="c" src={`/logos/${k}.png`} alt="" aria-hidden="true" width={width} height={height} loading="lazy" decoding="async" />
+</span>
+
+<style>
+  /* Dunkel: weißes Logo, beim Darüberfahren voll deckend. Hell: dunkles Logo, beim Darüberfahren in Originalfarben. */
+  .org-logo { position: relative; display: inline-block; line-height: 0; }
+  .org-logo img { display: block; height: var(--h); width: auto; transition: opacity .35s ease; }
+  .m { opacity: .7; }
+  .c { position: absolute; inset: 0; opacity: 0; }
+  :global(.project:hover) .m, :global(.tl-item:hover) .m { opacity: 1; }
+  :global(:root[data-theme='light']) .m { filter: brightness(0); opacity: .62; }
+  :global(:root[data-theme='light'] .project:hover) .m, :global(:root[data-theme='light'] .tl-item:hover) .m { opacity: 0; }
+  :global(:root[data-theme='light'] .project:hover) .c, :global(:root[data-theme='light'] .tl-item:hover) .c { opacity: 1; }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme='dark'])) .m { filter: brightness(0); opacity: .62; }
+    :global(:root:not([data-theme='dark']) .project:hover) .m, :global(:root:not([data-theme='dark']) .tl-item:hover) .m { opacity: 0; }
+    :global(:root:not([data-theme='dark']) .project:hover) .c, :global(:root:not([data-theme='dark']) .tl-item:hover) .c { opacity: 1; }
+  }
+</style>

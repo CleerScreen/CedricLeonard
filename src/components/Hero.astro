@@ -1,11 +1,31 @@
 ---
 import { person } from '../data/content';
+import { logos } from '../data/logos';
+// Logos im Hintergrund: Ruheplatz als Anteil der Hero-Fläche (breit / schmal) und Stadt, aus der sie aufsteigen
+const heroLogos = [
+  { k: 'uhh', city: 'hh', rest: '0.76,0.15', restN: '0.06,0.80' },
+  { k: 'haw', city: 'hh', rest: '0.92,0.19', restN: '0.56,0.79' },
+  { k: 'hsu', city: 'hh', rest: '0.80,0.29', restN: '0.36,0.86' },
+  { k: 'bnu', city: 'bj', rest: '0.93,0.36', restN: '0.58,0.89' },
+  { k: 'stb', city: 'hh', rest: '0.75,0.42', restN: '0.06,0.93' },
+  { k: 'bdf', city: 'hh', rest: '0.88,0.50', restN: '0.40,0.96' },
+  { k: 'fhg', city: 'hh', rest: '0.78,0.56', restN: '0.66,0.99' },
+  { k: null, word: 'Hanseatic Consulting', city: 'hh', rest: '0.92,0.26', restN: '0.10,1.03' },
+] as const;
 // Name in zwei Zeilen: Vornamen oben, Nachname unten (auf schmalen Bildschirmen bricht die erste Zeile um)
 const parts = person.name.split(' ');
 const lines = [parts.slice(0, -1).join(' '), parts[parts.length - 1]];
 const mail = `mailto:${person.email}?subject=${encodeURIComponent('Gespräch zum Berufseinstieg')}`;
 ---
-<section class="hero">
+<section class="hero" id="hero">
+  <canvas id="hero-map" aria-hidden="true"></canvas>
+  <div class="hero-logos" id="hero-logos" aria-hidden="true">
+    {heroLogos.map((b) => (
+      <div class="bl" data-city={b.city} data-rest={b.rest} data-rest-n={b.restN} style={b.k ? `--s:${logos[b.k].scale ?? 1}` : undefined}>
+        {b.k ? (<><img class="mono-img" src={`/logos/${b.k}-mono.png`} alt="" decoding="async" /><img class="col" src={`/logos/${b.k}.png`} alt="" decoding="async" /></>) : <span class="wordmark">{b.word}</span>}
+      </div>
+    ))}
+  </div>
   <div class="wrap">
     <a class="status" href={mail} data-hero>
       <span class="status-text"><span class="dot" aria-hidden="true"></span>{person.status}</span>
@@ -45,6 +65,8 @@ const mail = `mailto:${person.email}?subject=${encodeURIComponent('Gespräch zum
 
   function finish(layers: number) {
     if (!bed || !name || !readout) return;
+    (window as any).__heroState = 'done';
+    dispatchEvent(new Event('hero:printed'));
     name.style.clipPath = 'none';
     bed.classList.add('done');
     requestAnimationFrame(() => name.classList.remove('hot'));
@@ -56,6 +78,8 @@ const mail = `mailto:${person.email}?subject=${encodeURIComponent('Gespräch zum
     const w = name.offsetWidth, h = name.offsetHeight;
     const layers = Math.round(Math.min(46, Math.max(26, h / 7)));
     const lh = h / layers;
+    (window as any).__heroState = 'printing';
+    dispatchEvent(new Event('hero:print-start'));
     name.style.setProperty('--lh', `${lh}px`);
     if (reduce) { finish(layers); return; }
     bed.classList.remove('done');
@@ -80,12 +104,24 @@ const mail = `mailto:${person.email}?subject=${encodeURIComponent('Gespräch zum
     requestAnimationFrame(step);
   }
 
+  import { initHeroMap } from '../scripts/hero-map.js';
+  initHeroMap();
   const go = () => setTimeout(print, 300);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
 </script>
 
 <style>
-  .hero { padding: clamp(120px, 16vw, 180px) 0 clamp(64px, 9vw, 110px); position: relative; overflow-x: clip; }
+  .hero { padding: clamp(120px, 16vw, 180px) 0 clamp(90px, 11vw, 150px); position: relative; overflow: clip; min-height: min(100svh, 980px); }
+  .hero > .wrap { position: relative; z-index: 3; }
+  #hero-map { position: absolute; left: 0; bottom: 0; z-index: 1; pointer-events: none; display: block; }
+  .hero-logos { position: absolute; inset: 0; z-index: 2; pointer-events: none; --lh: 32px; }
+  .bl { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+  .bl img { display: block; height: calc(var(--lh) * var(--s, 1)); width: auto; }
+  .bl .col { position: absolute; inset: 0; opacity: 0; }
+  .wordmark { display: block; font: 700 1.05rem/1 var(--font-display); letter-spacing: -0.01em; white-space: nowrap; color: var(--text); }
+  :global(:root[data-theme='light']) .mono-img { filter: brightness(0); }
+  @media (prefers-color-scheme: light) { :global(:root:not([data-theme='dark'])) .mono-img { filter: brightness(0); } }
+  @media (max-width: 700px) { .hero { padding-bottom: 240px; } .hero-logos { --lh: 21px; } }
 
   .status {
     display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; align-items: center; gap: 8px 12px;

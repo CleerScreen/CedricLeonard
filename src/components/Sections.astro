@@ -4,6 +4,7 @@ import EnergyDemo from './EnergyDemo.astro';
 import Factory from './Factory.astro';
 import StaeubliExplosion from './StaeubliExplosion.astro';
 import InvoiceStory from './InvoiceStory.astro';
+import OrgLogo from './OrgLogo.astro';
 ---
 <!-- Kennzahlen -->
 <section class="stats-band" aria-label="Kennzahlen">
@@ -43,7 +44,10 @@ import InvoiceStory from './InvoiceStory.astro';
             </dl>
             <ul class="tags">{p.tags.map((t) => <li>{t}</li>)}</ul>
           </div>
-          {p.metric && <div class="p-metric mono" aria-hidden="true">{p.metric}</div>}
+          <div class="p-side">
+            {p.logo ? <OrgLogo k={p.logo} h={34} /> : <span class="org-word">{p.org.split(',')[0]}</span>}
+            {p.metric && <div class="p-metric mono" aria-hidden="true">{p.metric}</div>}
+          </div>
         </article>
         {p.id === 'staeubli' && <StaeubliExplosion />}
         {p.id === 'hanseatic' && <InvoiceStory />}
@@ -68,7 +72,7 @@ import InvoiceStory from './InvoiceStory.astro';
         <li class={`tl-item ${t.type}`} data-reveal>
           <span class="mono small muted">{t.period}</span>
           <h3>{t.title}</h3>
-          <p class="org">{t.org}</p>
+          {t.logos ? <div class="tl-org">{t.logos.map((k) => <OrgLogo k={k} h={24} />)}</div> : <p class="org">{t.org}</p>}
           <p class="muted">{t.text}</p>
         </li>
       ))}
@@ -118,6 +122,9 @@ import InvoiceStory from './InvoiceStory.astro';
   .project { display: grid; grid-template-columns: 70px 1fr auto; gap: 24px; padding: clamp(24px, 4vw, 44px); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); position: relative; overflow: hidden; transition: border-color .3s, transform .3s; }
   .project:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .p-index { color: var(--muted); font-size: .9rem; }
+  .p-side { display: grid; justify-items: end; align-content: start; gap: 18px; min-width: 110px; }
+  .org-word { font: 700 1rem/1.1 var(--font-display); color: var(--muted); text-align: right; max-width: 11ch; }
+  .tl-org { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 8px 0 12px; }
   .p-kicker { font-size: .78rem; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; }
   .project h3 { font-size: clamp(1.4rem, 2.6vw, 2.1rem); margin: 10px 0 22px; max-width: 26ch; }
   dl { display: grid; gap: 14px; margin: 0; max-width: 70ch; }
@@ -127,7 +134,7 @@ import InvoiceStory from './InvoiceStory.astro';
   .tags { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   .tags li { font: 500 .76rem var(--font-mono); border: 1px solid var(--line); padding: 5px 11px; border-radius: 999px; color: var(--muted); }
   .p-metric { font-size: clamp(1.6rem, 3.6vw, 3rem); font-weight: 600; color: var(--accent-2); white-space: nowrap; align-self: start; }
-  @media (max-width: 760px) { .project { grid-template-columns: 1fr; gap: 8px; } .p-metric { order: -1; } dl div { grid-template-columns: 1fr; gap: 2px; } }
+  @media (max-width: 760px) { .project { grid-template-columns: 1fr; gap: 8px; } .p-side { order: -1; grid-auto-flow: column; justify-items: start; justify-content: space-between; align-items: center; } .p-index { display: none; } dl div { grid-template-columns: 1fr; gap: 2px; } }
 
   .alt { background: color-mix(in srgb, var(--bg-2) 86%, transparent); border-block: 1px solid var(--line); }
   .two-col { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(32px, 6vw, 96px); }
