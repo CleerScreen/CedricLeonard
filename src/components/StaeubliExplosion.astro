@@ -1,0 +1,72 @@
+---
+// Scroll-Geschichte zur Vorrichtung aus der Bachelorarbeit bei Stäubli (vereinfachte 3D-Darstellung).
+---
+<div class="exp" id="exp-wrap">
+  <p class="exp-hint" data-reveal>Scrollen Sie weiter: So funktioniert meine Vorrichtung</p>
+  <section class="story" id="exp-story">
+    <div class="stage">
+      <div class="canvas-box" id="exp-box">
+        <canvas id="exp-cv" role="img" aria-label="3D-Explosionsansicht einer Trockenkupplung und der Vorrichtung zur Kugelbefüllung"></canvas>
+        <div class="labels" id="exp-labels"></div>
+        <div class="counter" id="exp-counter">Kugeln in der Bahn <strong id="exp-cnt">0</strong> / <span id="exp-cmax">0</span></div>
+        <div class="progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      </div>
+    </div>
+    <div class="steps">
+      <article class="step"><span class="no">01 · Die Aufgabe</span><h2>Zwei Kugelbahnen, viele kleine Kugeln</h2><p>In der Trockenkupplung verbinden zwei Bahnen aus Edelstahlkugeln Gehäuse und Drehgelenk. Bisher wurde jede Kugel von Hand durch eine kleine Bohrung gedrückt und mit einem Schraubendreher weitergeschoben. Das ist langsam, ermüdend und kann das Gewinde beschädigen.</p></article>
+      <article class="step"><span class="no">02 · Der Aufbau</span><h2>Was in der Kupplung steckt</h2><p>Zerlegt sieht man, warum es hakt: Die Kugeln müssen durch eine Bohrung in eine schmale Bahn zwischen Gehäuse und Drehgelenk, und das Fett in der Kupplung bremst sie.</p><ul><li>Gehäuse mit zwei Befüllbohrungen</li><li>Drehgelenk mit den Gegenbahnen</li><li>Zwei Kugelbahnen, Dichtringe, Ventil mit Feder</li></ul></article>
+      <article class="step"><span class="no">03 · Meine Lösung</span><h2>Eine Vorrichtung, die die Arbeit übernimmt</h2><p>Spannbacken auf Schienen halten die Kupplung sicher. Ein Schrittmotor in einem eigenen Gehäuse dreht das Drehgelenk gleichmäßig. Mit dem Befüllgriff setzt man an der Bohrung an, ein Druck auf den Push-Button schiebt die nächsten Kugeln nach, und sie verteilen sich von selbst in der Bahn.</p></article>
+      <article class="step"><span class="no">04 · Das Ergebnis</span><span class="big">+47 %</span><h2>Effizienz im Montageschritt</h2><p>Konstruiert, gebaut und in der Linie getestet. Kein Schraubendreher mehr am Gewinde, weniger Kraft und weniger Fummelei für die Monteure.</p></article>
+    </div>
+  </section>
+  <p class="exp-foot">Vereinfachte 3D-Darstellung von Kupplung und Vorrichtung, ohne echte Maße.</p>
+</div>
+
+<script>
+  import { initExplosion } from '../scripts/explosion.js';
+  const wrap = document.getElementById('exp-wrap');
+  if (wrap) {
+    let started = false;
+    const go = async () => { if (started) return; started = true; const THREE = await import('three'); initExplosion(THREE); };
+    new IntersectionObserver((entries, io) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px 0px' }).observe(wrap);
+  }
+</script>
+
+<style is:global>
+.exp .story { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
+.exp .stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-width: 0; display: grid; align-items: center; }
+.exp .canvas-box { position: relative; width: 100%; aspect-ratio: 4 / 3.2; max-height: 86vh; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, var(--bg-2), var(--bg)); }
+.exp .canvas-box canvas { display: block; width: 100%; height: 100%; }
+.exp .labels { position: absolute; inset: 0; pointer-events: none; }
+.exp .lbl { position: absolute; left: 0; top: 0; font-size: .74rem; font-weight: 500; white-space: nowrap; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); opacity: 0; transition: opacity .25s; }
+.exp .lbl::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 14px; background: var(--muted); opacity: .6; }
+.exp .progress { position: absolute; left: 14px; right: 14px; bottom: 12px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.exp .progress i { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
+.exp .progress i b { position: absolute; inset: 0; width: 0; background: var(--accent); }
+.exp .counter { position: absolute; right: 14px; top: 12px; font: 500 .8rem var(--font-mono); color: var(--muted); background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; opacity: 0; transition: opacity .3s; font-variant-numeric: tabular-nums; }
+.exp .counter strong { color: var(--accent); font-weight: 600; }
+
+.exp .steps { min-width: 0; }
+.exp .step { min-height: 100vh; display: grid; align-content: center; gap: 14px; padding-block: 10vh; }
+.exp .step .no { font: 500 .78rem var(--font-mono); color: var(--accent); }
+.exp .step h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.exp .step p { color: var(--muted); font-size: 1.02rem; max-width: 48ch; }
+.exp .step ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
+.exp .step .big { font: 600 clamp(2.4rem, 6vw, 4rem)/1 var(--font-mono); color: var(--accent); }
+.exp .note { padding-block: 40px 80px; color: var(--muted); font-size: .9rem; max-width: 76ch; display: grid; gap: 8px; border-top: 1px solid var(--line); margin-top: 20px; }
+.exp .note strong { color: var(--text); }
+
+@media (max-width: 900px) {
+  .exp .story { grid-template-columns: 1fr; }
+  .exp .stage { height: 56svh; top: 0; z-index: 2; background: var(--bg); padding-block: 8px; }
+  .exp .canvas-box { aspect-ratio: auto; height: 100%; max-height: none; }
+  .exp .step { min-height: 80svh; padding-block: 6svh; }
+}
+
+.exp .stage { top: 64px; height: calc(100vh - 64px); height: calc(100svh - 64px); }
+@media (max-width: 900px) { .exp .stage { height: 52svh; } }
+.exp .exp-hint { font: 500 .78rem var(--font-mono); color: var(--accent); margin: 8px 0 0; }
+.exp .exp-foot { color: var(--muted); font-size: .82rem; margin: 0 0 8px; }
+.exp .step h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); }
+
+</style>
