@@ -3,6 +3,7 @@ import { person, stats, projects, timeline, skills } from '../data/content';
 import EnergyDemo from './EnergyDemo.astro';
 import Factory from './Factory.astro';
 import StaeubliExplosion from './StaeubliExplosion.astro';
+import InvoiceStory from './InvoiceStory.astro';
 ---
 <!-- Kennzahlen -->
 <section class="stats-band" aria-label="Kennzahlen">
@@ -45,6 +46,7 @@ import StaeubliExplosion from './StaeubliExplosion.astro';
           {p.metric && <div class="p-metric mono" aria-hidden="true">{p.metric}</div>}
         </article>
         {p.id === 'staeubli' && <StaeubliExplosion />}
+        {p.id === 'hanseatic' && <InvoiceStory />}
         </Fragment>
       ))}
     </div>

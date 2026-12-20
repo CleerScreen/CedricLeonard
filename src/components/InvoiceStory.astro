@@ -1,0 +1,95 @@
+---
+// Scroll-Geschichte zur Rechnungsprüfung (Hanseatic Consulting): Papier → Ist-Prozess → Soll-Prozess. Typisches, vereinfachtes Beispiel.
+---
+<div class="rp" id="rp-wrap">
+  <p class="rp-hint" data-reveal>Scrollen Sie weiter: Vom Papierstapel zum digitalen Prozess</p>
+  <section class="story" id="rp-story">
+    <div class="stage">
+      <div class="svg-box" id="rp-box">
+        <svg id="rp-svg" viewBox="0 0 1000 640" role="img" aria-label="Animation: Rechnungen auf Papier werden zu einem BPMN-Prozess, überflüssige Schritte fallen weg, der digitale Soll-Prozess läuft automatisch"></svg>
+        <div class="progress" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      </div>
+    </div>
+    <div class="steps">
+      <article class="step"><span class="no">01 · Ausgangslage</span><h2>Rechnungen auf Papier</h2><p>Rechnungen kommen per Post und E-Mail, werden gestempelt, gescannt, abgetippt und in Laufmappen von Schreibtisch zu Schreibtisch getragen. Jeder macht seinen Teil, niemand sieht den ganzen Ablauf.</p></article>
+      <article class="step"><span class="no">02 · Ist-Prozess</span><h2>Erst verstehen, dann verbessern</h2><p>In Interviews nehmen wir jeden Schritt auf und zeichnen ihn als Prozessmodell in BPMN 2.0. Die Bahnen zeigen, wer was macht. So werden Übergaben, Wartezeiten und Medienbrüche sichtbar.</p></article>
+      <article class="step"><span class="no">03 · Analyse</span><h2>Was wegfallen kann</h2><p>Stempeln, Scannen, Abtippen, Bestellungen suchen und Laufmappen bringen keinen Mehrwert. Sie fallen weg oder die Software übernimmt sie. Die eigentliche Prüfung bleibt, nur schneller.</p></article>
+      <article class="step"><span class="no">04 · Soll-Prozess</span><h2>Digital und automatisch</h2><p>Power Automate holt Rechnungen aus dem Postfach, liest sie aus, prüft die Pflichtangaben und gleicht sie mit der Bestellung ab. Menschen kümmern sich nur noch um Abweichungen und geben per Klick frei.</p></article>
+      <article class="step"><span class="no">05 · Ergebnis</span><span class="big">−20 %</span><h2>manueller Aufwand, weniger Fehler</h2><p>Als Projektleiter habe ich das Team und die Qualitätssicherung koordiniert und an die Geschäftsführung berichtet.</p></article>
+    </div>
+  </section>
+  <p class="rp-foot">Vereinfachtes Beispiel eines typischen Ablaufs, nicht der Prozess des Kunden. Die Zählung der Schritte gilt nur für dieses Beispiel.</p>
+</div>
+
+<script>
+  import { initInvoice } from '../scripts/invoice.js';
+  const wrap = document.getElementById('rp-wrap');
+  if (wrap) {
+    let started = false;
+    new IntersectionObserver((entries, io) => { if (!started && entries.some((e) => e.isIntersecting)) { started = true; io.disconnect(); initInvoice(); } }, { rootMargin: '600px 0px' }).observe(wrap);
+  }
+</script>
+
+<style is:global>
+.rp { --rp-hot: #ef6b5b; --rp-paper: #f4f1e8; --rp-ink: #2a313c; --rp-desk: #1a2029; --rp-lane: #121821; --rp-task: #18202b; --rp-task-line: #3a4656; --rp-bot: #4da3ff; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .rp { --rp-hot: #c8432f; --rp-paper: #ffffff; --rp-desk: #e7e2d6; --rp-lane: #f1ede4; --rp-task: #ffffff; --rp-task-line: #b9b2a3; --rp-bot: #2f6fd6; }
+}
+:root[data-theme='light'] .rp { --rp-hot: #c8432f; --rp-paper: #ffffff; --rp-desk: #e7e2d6; --rp-lane: #f1ede4; --rp-task: #ffffff; --rp-task-line: #b9b2a3; --rp-bot: #2f6fd6; }
+
+.rp .story { position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
+.rp .stage { position: sticky; top: 64px; height: calc(100vh - 64px); height: calc(100svh - 64px); min-width: 0; display: grid; align-items: center; }
+.rp .svg-box { position: relative; width: 100%; aspect-ratio: 1000 / 640; max-height: 84vh; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--bg-2); }
+.rp .svg-box svg { display: block; width: 100%; height: 100%; }
+.rp .progress { position: absolute; left: 14px; right: 14px; bottom: 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rp .progress i { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
+.rp .progress i b { position: absolute; inset: 0; width: 0; background: var(--accent); }
+.rp .steps { min-width: 0; }
+.rp .step { min-height: 100vh; display: grid; align-content: center; gap: 14px; padding-block: 10vh; }
+.rp .step .no { font: 500 .78rem var(--font-mono); color: var(--accent); }
+.rp .step h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); }
+.rp .step p { color: var(--muted); font-size: 1.02rem; max-width: 48ch; }
+.rp .step .big { font: 600 clamp(2.4rem, 6vw, 4rem)/1 var(--font-mono); color: var(--accent); }
+.rp .rp-hint { font: 500 .78rem var(--font-mono); color: var(--accent); margin: 8px 0 0; }
+.rp .rp-foot { color: var(--muted); font-size: .82rem; margin: 0 0 8px; }
+
+.rp .rp-desk { fill: var(--rp-desk); }
+.rp .rp-lane { fill: var(--rp-lane); stroke: var(--line); }
+.rp .rp-lane-label { fill: var(--muted); font: 500 12px var(--font-sans); }
+.rp .rp-paper { fill: var(--rp-paper); }
+.rp .rp-paper-line { stroke: #c9c2b2; stroke-width: 1.4; }
+.rp .rp-paper-head { fill: var(--rp-ink); font: 700 9px var(--font-sans); letter-spacing: .08em; }
+.rp .rp-hand { fill: #c0392b; font: 500 15px 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; }
+.rp .rp-task { fill: var(--rp-task); stroke: var(--rp-task-line); stroke-width: 1.5; }
+.rp .rp-task.rp-auto { stroke: var(--rp-bot); stroke-width: 2; }
+.rp .rp-task.rp-cut { stroke: var(--rp-hot); stroke-width: 2; }
+.rp .rp-label { fill: var(--text); font: 500 10px var(--font-sans); }
+.rp .rp-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.rp .rp-edge.rp-soll { stroke: var(--accent-2); stroke-width: 2; }
+.rp .rp-edge-label { fill: var(--muted); font: 500 10px var(--font-sans); }
+.rp .rp-event, .rp .rp-gw { fill: var(--rp-task); stroke: var(--muted); stroke-width: 2; }
+.rp .rp-event.rp-end { stroke-width: 4; }
+.rp .rp-strike { stroke: var(--rp-hot); stroke-width: 2.4; stroke-linecap: round; }
+.rp .rp-bot { fill: var(--rp-bot); }
+.rp .rp-bot-ink { fill: #fff; font: 700 9px var(--font-sans); }
+.rp .rp-kpi-box { fill: var(--surface); stroke: var(--line); }
+.rp .rp-kpi-label { fill: var(--muted); font: 500 11px var(--font-sans); }
+.rp .rp-kpi-val { fill: var(--text); font: 600 18px var(--font-mono); }
+.rp .rp-title { fill: var(--text); font: 600 15px var(--font-display); }
+.rp .rp-sub { fill: var(--muted); font: 500 11px var(--font-mono); }
+.rp svg[data-mode='tall'] .rp-label { font-size: 12px; }
+.rp svg[data-mode='tall'] .rp-edge-label, .rp svg[data-mode='tall'] .rp-lane-label { font-size: 11.5px; }
+.rp svg[data-mode='tall'] .rp-title { font-size: 17px; }
+.rp svg[data-mode='tall'] .rp-sub { font-size: 12px; }
+
+@media (max-width: 900px) {
+  .rp .story { grid-template-columns: 1fr; }
+  .rp .stage { height: 52svh; z-index: 2; background: var(--bg); padding-block: 8px; }
+  .rp .svg-box { aspect-ratio: auto; height: 100%; max-height: none; }
+  .rp .step { min-height: 80svh; padding-block: 6svh; }
+}
+@media (max-width: 640px) {
+  .rp .stage { height: 62svh; }
+  .rp .step { min-height: 70svh; }
+}
+</style>
