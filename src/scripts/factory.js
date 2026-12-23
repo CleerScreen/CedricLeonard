@@ -22,7 +22,7 @@ export function initFactory(THREE) {
       where: 'Masterarbeit am Fraunhofer IAPT: Druckaufträge so planen, dass die Stromkosten sinken. Dafür habe ich den Stromverbrauch von 12 3D-Druckern gemessen.' },
     { id: 'montage', name: 'Montage', method: 'Poka-Yoke: Fehler unmöglich machen', badge: 'done', toggle: 'proto',
       text: 'Die Vorrichtung ist so geformt, dass ein Teil nur richtig herum hineinpasst. Kommt eines verdreht an, leuchtet die Lampe rot und es wird gedreht, bevor es weitergeht. Mit der neuen Vorrichtung geht die Montage außerdem schneller.',
-      where: 'Stäubli, Bachelorarbeit: eigene Vorrichtung konstruiert und gebaut, 47 % mehr Effizienz im Montageschritt.' },
+      where: 'Stäubli, Bachelorarbeit: eigene Vorrichtung konstruiert und gebaut, 47 % schneller als Ungeübte von Hand, 22 % schneller als ein geübter Monteur.' },
     { id: 'qs', name: 'Prüfung', method: 'Andon und Ishikawa', badge: 'know',
       text: 'Jedes Teil läuft durch den Prüfbogen. Ist eines fehlerhaft, springt die Ampel auf Gelb, das Teil landet in der roten Kiste und am Whiteboard wird mit der Fischgräte nach der Ursache gesucht.',
       where: 'Aus dem Studium und dem Qualitätsmanagement im Praktikum bei Stäubli, Six Sigma White Belt.' },
@@ -454,7 +454,7 @@ export function initFactory(THREE) {
     x.fillStyle = '#1b2330'; x.font = '600 24px "Space Grotesk Variable", "Space Grotesk", sans-serif'; x.fillText('Shopfloor-Board · Cedric', 18, 34);
     const d = daysLeft();
     const tiles = [[d > 0 ? d + ' Tage' : 'ab sofort', 'bis startklar', '#2fbf71'], ['7.474 km', 'Hamburg–Peking', '#2f6fd6'], ['250', 'nutzen Dashboards', '#ff8a2a'], ['1.600', 'Lieferanten im Blick', '#ff5a5a'],
-      ['+47 %', 'Montageschritt', '#ff8a2a'], ['21', 'Prozesse modelliert', '#2f6fd6'], ['15', 'im KI-Workshop', '#a78bfa'], ['12', '3D-Drucker gemessen', '#2fbf71']];
+      ['47 %', 'schneller montiert', '#ff8a2a'], ['21', 'Prozesse modelliert', '#2f6fd6'], ['15', 'im KI-Workshop', '#a78bfa'], ['12', '3D-Drucker gemessen', '#2fbf71']];
     tiles.forEach(([v, l, col], i) => {
       const tx = 14 + (i % 4) * 124, ty = 50 + Math.floor(i / 4) * 122;
       x.fillStyle = '#ffffff'; x.fillRect(tx, ty, 116, 110); x.fillStyle = col; x.fillRect(tx, ty, 116, 8);
@@ -716,7 +716,7 @@ export function initFactory(THREE) {
   // ================= Seitenleiste =================
   const side = $('side');
   const TOGGLES = {
-    proto: ['Neue Vorrichtung einsetzen', 'Montage um 47 % effizienter'],
+    proto: ['Neue Vorrichtung einsetzen', 'Montage 47 % schneller als Ungeübte'],
     price: ['3D-Druck nach Strompreis planen', 'Drucken, wenn Strom günstig ist'],
     spaghetti: ['Laufwege einblenden', 'Spaghetti-Diagramm über der Halle'],
   };
@@ -814,7 +814,7 @@ export function initFactory(THREE) {
     [() => '7.474 km', 'Hamburg bis Peking, Luftlinie', 'Auslandssemester an der Beijing Normal University', '#2f6fd6'],
     [() => '250', 'Kolleginnen und Kollegen nutzen meine Dashboards', 'Beiersdorf, Einkauf', '#ff8a2a'],
     [() => '1.600', 'Lieferanten im Risikomonitoring', 'Beiersdorf, ESG bis zur dritten Lieferstufe', '#ff5a5a'],
-    [() => '+47 %', 'Effizienz in einem Montageschritt', 'Stäubli, eigener Prototyp', '#ff8a2a'],
+    [() => '47 %', 'schneller als Ungeübte von Hand', 'Stäubli, eigener Prototyp', '#ff8a2a'],
     [() => '21', 'Prozesse aufgenommen und modelliert', 'Hanseatic Consulting', '#2f6fd6'],
     [() => '15', 'Führungskräfte im KI-Workshop, inklusive CPO', 'Beiersdorf', '#a78bfa'],
     [() => '12', '3D-Drucker gemessen', 'Masterarbeit, nur die Anzahl', '#2fbf71'],

@@ -1,258 +1,266 @@
-// Scroll-Explosionsansicht: Kupplung und Vorrichtung zur Kugelbefüllung (Bachelorarbeit Stäubli).
-// Wird von StaeubliExplosion.astro geladen, sobald der Abschnitt in Sichtweite kommt. Demo: claude/website/kupplung-explosion.html
-export function initExplosion(THREE) {
+// Scroll-Szene zur Vorrichtung aus der Bachelorarbeit (Stäubli): Kupplung, Vorrichtung, Kugelbefüllung.
+// Die Bauteile stammen aus dem CAD-Modell (3D Builds) und liegen gepackt in kupplung.bin. Maße in mm, z zeigt nach oben.
+async function loadParts(THREE, src) {
+  // src ist die Adresse der Modelldatei oder gleich ihr Inhalt
+  let bytes = src;
+  if (typeof src === 'string') { const res = await fetch(src); if (!res.ok) throw new Error('Modell nicht geladen: ' + res.status); bytes = new Uint8Array(await res.arrayBuffer()); }
+  // Manche Server entpacken gzip schon selbst
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const dv = new DataView(bytes.buffer, bytes.byteOffset), hl = dv.getUint32(0, true), V = dv.getUint32(4, true), I = dv.getUint32(8, true);
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(12, 12 + hl)));
+  let o = 12 + hl;
+  const n3 = 3 * V, q = new Uint16Array(n3);
+  for (let a = 0, c = 0; a < 3; a++) { let last = 0; for (let i = 0; i < V; i++, c++) { last = (last + (bytes[o + c] | (bytes[o + c + n3] << 8))) & 65535; q[3 * i + a] = last; } }
+  o += 2 * n3;
+  const nr = new Int8Array(n3);
+  for (let a = 0, c = 0; a < 3; a++) for (let i = 0; i < V; i++, c++) nr[3 * i + a] = (bytes[o + c] << 24) >> 24;
+  o += n3;
+  const ix = new Uint16Array(I); let last = 0;
+  for (let i = 0; i < I; i++) { last = (last + (bytes[o + i] | (bytes[o + i + I] << 8))) & 65535; ix[i] = last; }
+  const geo = {};
+  for (const h of head) {
+    const [v0, vn] = h.v, [i0, inn] = h.i, p = new Float32Array(vn * 3);
+    for (let i = 0; i < vn * 3; i++) p[i] = q[v0 * 3 + i] * h.s + h.o[i % 3];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nr.slice(v0 * 3, (v0 + vn) * 3), 3, true));
+    g.setIndex(new THREE.BufferAttribute(ix.slice(i0, i0 + inn), 1));
+    geo[h.n] = g;
+  }
+  return geo;
+}
+
+export async function initExplosion(THREE, src) {
+  const geo = await loadParts(THREE, src);
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => document.getElementById(id);
   const isLight = () => (root.dataset.theme ? root.dataset.theme === 'light' : matchMedia('(prefers-color-scheme: light)').matches);
-
-  // ---------- Renderer, Szene, Umgebung für Metall-Reflexe ----------
-  const box = $('exp-box'), canvas = $('exp-cv');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(32, 1.3, 0.1, 100);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new THREE.Scene();
-  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x1c2430, side: THREE.BackSide })));
-  [[0, 12, 0, 18, 2, 18, 0xffffff], [-14, 4, 4, 1, 10, 14, 0xffe2c4], [14, 3, -4, 1, 8, 12, 0xcfe2ff], [0, 3, -14, 14, 6, 1, 0x8899aa]].forEach(([x, y, z, w, h, d, c]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); envScene.add(m); });
-  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
-  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); key.shadow.bias = -0.0005; scene.add(key);
-  scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x20242c, 0.6));
-
-  // ---------- Materialien ----------
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.92, roughness: 0.28 });
-  const steelDark = new THREE.MeshStandardMaterial({ color: 0x9aa3ae, metalness: 0.9, roughness: 0.38 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a45c, metalness: 0.9, roughness: 0.3 });
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, metalness: 1.0, roughness: 0.12 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x1b1e23, metalness: 0, roughness: 0.75 });
-  const alu = new THREE.MeshStandardMaterial({ color: 0xaab4c0, metalness: 0.7, roughness: 0.45 });
-  const jawMat = new THREE.MeshStandardMaterial({ color: 0x2f6fd6, metalness: 0.3, roughness: 0.45 });
-  const padMat = new THREE.MeshStandardMaterial({ color: 0xff8a2a, metalness: 0, roughness: 0.6 });
-  const tubeMat = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
-  const drillMat = new THREE.MeshStandardMaterial({ color: 0x2b8a5e, metalness: 0.1, roughness: 0.5 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x23272e, metalness: 0.2, roughness: 0.6 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0xff9440, emissive: 0xff9440, emissiveIntensity: 0.5 });
-  const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.25 }));
-  shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = -1.95; shadowCatcher.receiveShadow = true; scene.add(shadowCatcher);
-
-  const lathe = (pts, mat, seg = 72) => { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); g.rotateZ(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; return m; };
-  const mk = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; return m; };
-
-  // ---------- Kupplung (vereinfacht), Achse = x ----------
-  const coupling = new THREE.Group(); scene.add(coupling);
-  const parts = {};
-  const part = (name, obj, explode, label) => { const g = new THREE.Group(); g.add(obj); coupling.add(g); parts[name] = { g, explode: new THREE.Vector3(...explode), label }; return g; };
-
-  // Gehäuse (Mutterteil): außen mit Bajonett-Klauen vorne, innen hohl
-  const housing = new THREE.Group();
-  housing.add(lathe([[0.66, -1.25], [1.02, -1.25], [1.02, -0.95], [0.94, -0.9], [0.94, 0.75], [1.0, 0.8], [1.0, 1.05], [0.66, 1.05], [0.66, -1.25]], steel));
-  for (let i = 0; i < 3; i++) { const lug = mk(new THREE.BoxGeometry(0.28, 0.22, 0.34), steelDark); const a = (i / 3) * Math.PI * 2; lug.position.set(-1.15, Math.cos(a) * 1.08, Math.sin(a) * 1.08); lug.rotation.x = a; housing.add(lug); }
-  // Befüllbohrungen mit Verschlussschraube
-  const boreTop = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24), darkMat); boreTop.position.set(0.15, 0.95, 0); housing.add(boreTop);
-  const boreBot = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 24), darkMat); boreBot.position.set(0.48, -0.95, 0); housing.add(boreBot);
-  for (let i = 0; i < 6; i++) { const r = mk(new THREE.TorusGeometry(0.97, 0.018, 8, 72), steelDark); r.rotation.y = Math.PI / 2; r.position.x = -0.75 + i * 0.22; housing.add(r); }
-  part('housing', housing, [0, 0, 0], 'Gehäuse mit Befüllbohrungen');
-
-  // Drehgelenk (Vaterteil) mit Schlauchtülle
-  const swivel = new THREE.Group();
-  swivel.add(lathe([[0.42, -0.35], [0.64, -0.35], [0.64, 0.05], [0.6, 0.15], [0.64, 0.25], [0.64, 0.38], [0.6, 0.48], [0.64, 0.58], [0.64, 1.1], [0.78, 1.1], [0.78, 1.45], [0.52, 1.5], [0.52, 1.7], [0.56, 1.78], [0.5, 1.86], [0.56, 1.94], [0.5, 2.02], [0.56, 2.1], [0.5, 2.18], [0.5, 2.5], [0.42, 2.5], [0.42, -0.35]], steel));
-  for (let i = 0; i < 6; i++) { const f = mk(new THREE.BoxGeometry(0.34, 0.06, 0.18), steelDark); const a = (i / 6) * Math.PI * 2; f.position.set(1.28, Math.cos(a) * 0.8, Math.sin(a) * 0.8); f.rotation.x = a; swivel.add(f); }
-  const swivelG = part('swivel', swivel, [3.4, 0, 0], 'Drehgelenk');
-
-  // Kugelbahnen
-  const N = 30, BALL_R = 0.055, RACE_R = 0.64;
-  const ballGeo = new THREE.SphereGeometry(BALL_R, 16, 12);
-  const races = [0.15, 0.48].map((x, k) => {
-    const g = new THREE.Group(); const balls = [];
-    for (let i = 0; i < N; i++) { const b = new THREE.Mesh(ballGeo, ballMat); b.castShadow = true; const a = (i / N) * Math.PI * 2; b.position.set(x, Math.cos(a) * RACE_R, Math.sin(a) * RACE_R); g.add(b); balls.push(b); }
-    return { g, balls, x };
-  });
-  part('race1', races[0].g, [1.6, 1.5, 0.4], 'Kugelbahn 1');
-  part('race2', races[1].g, [2.2, -1.5, -0.4], 'Kugelbahn 2');
-  // Dichtringe
-  const oring1 = mk(new THREE.TorusGeometry(0.6, 0.04, 12, 64), rubber); oring1.rotation.y = Math.PI / 2; oring1.position.x = 0.78;
-  const oring2 = mk(new THREE.TorusGeometry(0.6, 0.04, 12, 64), rubber); oring2.rotation.y = Math.PI / 2; oring2.position.x = 0.92;
-  part('oring', (() => { const g = new THREE.Group(); g.add(oring1, oring2); return g; })(), [2.7, 1.0, -0.6], 'Dichtringe');
-  // Tellerventil mit Feder
-  const valve = new THREE.Group();
-  valve.add(lathe([[0, -1.18], [0.56, -1.18], [0.56, -1.1], [0.12, -1.0], [0.07, -0.9], [0.07, -0.2], [0, -0.2]], brass));
-  class Helix extends THREE.Curve { getPoint(t, v = new THREE.Vector3()) { const a = t * Math.PI * 2 * 8; return v.set(-0.95 + t * 0.7, Math.cos(a) * 0.2, Math.sin(a) * 0.2); } }
-  const spring = mk(new THREE.TubeGeometry(new Helix(), 240, 0.022, 8, false), steelDark);
-  part('valve', valve, [-2.9, 0, 0], 'Ventil');
-  part('spring', spring, [-2.1, -0.9, 0.3], 'Feder');
-
-  // Schraubendreher (alte Methode, nur in Schritt 1)
-  const driver = new THREE.Group();
-  const shaft = mk(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 12), steel); shaft.position.y = 0.8; driver.add(shaft);
-  const handle = mk(new THREE.CylinderGeometry(0.13, 0.11, 0.7, 16), padMat); handle.position.y = 1.9; driver.add(handle);
-  driver.position.set(0.15, 0.95, 0.12); driver.rotation.z = 0.35; scene.add(driver);
-
-  // ---------- Vorrichtung (Prinziplösung 2) ----------
-  const fixture = new THREE.Group(); scene.add(fixture);
-  const fx = {};
-  const fpart = (name, obj, from, label) => { obj.traverse((o) => { if (o.isMesh && o.material !== tubeMat) o.material = o.material.clone(); }); const g = new THREE.Group(); g.add(obj); fixture.add(g); fx[name] = { g, from: new THREE.Vector3(...from), label }; return g; };
-  fpart('plate', (() => { const g = new THREE.Group(); const p = mk(new THREE.BoxGeometry(6.4, 0.22, 3.2), alu); p.position.set(0.9, -1.83, 0); g.add(p); for (const [x, z] of [[-2, -1.4], [3.8, -1.4], [-2, 1.4], [3.8, 1.4]]) { const f = mk(new THREE.CylinderGeometry(0.12, 0.14, 0.1, 16), rubber); f.position.set(x, -1.97, z); g.add(f); } return g; })(), [0, -3, 0], 'Grundplatte');
-  fpart('rails', (() => { const g = new THREE.Group(); for (const x of [-0.95, -0.25]) { const r = mk(new THREE.CylinderGeometry(0.07, 0.07, 3.0, 20), steel); r.rotation.x = Math.PI / 2; r.position.set(x, -1.55, 0); g.add(r); } return g; })(), [0, -2.5, 0], 'Führungsschienen');
-  const jaw = (side) => { const g = new THREE.Group(); const b = mk(new THREE.BoxGeometry(1.0, 1.3, 0.5), jawMat); b.position.set(-0.6, -1.0, 0); g.add(b); const pad = mk(new THREE.BoxGeometry(0.9, 0.7, 0.08), padMat); pad.position.set(-0.6, -0.55, -0.29 * side); g.add(pad); const knob = mk(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 16), steelDark); knob.rotation.x = Math.PI / 2; knob.position.set(-0.6, -1.25, 0.45 * side); g.add(knob); g.position.z = 1.32 * side; return g; };
-  fpart('jawA', jaw(1), [0, 0, 2.6], 'Spannbacken');
-  fpart('jawB', jaw(-1), [0, 0, -2.6], '');
-  // Befüllgriff mit Magazin und Push-Button
-  const grip = new THREE.Group();
-  const nozzle = mk(new THREE.CylinderGeometry(0.06, 0.09, 0.5, 20), steel); nozzle.position.set(0, 1.27, 0); grip.add(nozzle);
-  const collar = mk(new THREE.CylinderGeometry(0.17, 0.17, 0.16, 24), steelDark); collar.position.set(0, 1.56, 0); grip.add(collar);
-  const mag = mk(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 24, 1, true), tubeMat); mag.position.set(0, 2.12, 0); grip.add(mag);
-  const magBalls = []; for (let i = 0; i < 9; i++) { const mb = new THREE.Mesh(ballGeo, ballMat); mb.position.set(0, 1.68 + i * 0.105, 0); grip.add(mb); magBalls.push(mb); }
-  const body = mk(new THREE.CapsuleGeometry(0.24, 0.85, 8, 20), darkMat); body.position.set(0, 2.1, -0.34); grip.add(body);
-  for (const y of [1.85, 2.1, 2.35]) { const r = mk(new THREE.TorusGeometry(0.245, 0.02, 8, 32), padMat); r.rotation.x = Math.PI / 2; r.position.set(0, y, -0.34); grip.add(r); }
-  const bridge = mk(new THREE.BoxGeometry(0.2, 0.18, 0.4), darkMat); bridge.position.set(0, 2.72, -0.17); grip.add(bridge);
-  const capTop = mk(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 24), darkMat); capTop.position.set(0, 2.68, 0); grip.add(capTop);
-  const pushBtn = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 24), padMat); pushBtn.position.set(0, 2.8, 0); grip.add(pushBtn);
-  grip.position.set(0.15, 0, 0);
-  fpart('grip', grip, [0, 3.2, 1.2], 'Befüllgriff mit Push-Button');
-  // Kugelvorrat mit durchsichtigem Schlauch bis oben in den Griff
-  const hoseCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.75, 1.05, -1.05), new THREE.Vector3(-1.7, 1.9, -1.0), new THREE.Vector3(-1.3, 3.25, -0.7),
-    new THREE.Vector3(-0.55, 3.55, -0.25), new THREE.Vector3(-0.05, 3.25, 0), new THREE.Vector3(0.15, 2.95, 0)]);
-  const feed = new THREE.Group();
-  const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 120, 0.085, 20, false), tubeMat); feed.add(hose);
-  for (const tt of [0.0, 1.0]) { const pt = hoseCurve.getPoint(tt); const clamp = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 20), steelDark); clamp.position.copy(pt); clamp.lookAt(pt.clone().add(hoseCurve.getTangent(tt))); clamp.rotateX(Math.PI / 2); feed.add(clamp); }
-  const post = mk(new THREE.CylinderGeometry(0.06, 0.06, 2.35, 16), alu); post.position.set(-1.75, -0.55, -1.05); feed.add(post);
-  const bowl = mk(new THREE.LatheGeometry([[0.08, 0], [0.12, 0.02], [0.42, 0.3], [0.46, 0.42], [0.44, 0.42], [0.1, 0.04]].map(([r, y]) => new THREE.Vector2(r, y)), 40), tubeMat); bowl.position.set(-1.75, 0.62, -1.05); feed.add(bowl);
-  const heap = []; for (let i = 0; i < 26; i++) { const a = i * 2.4, rr = 0.06 + (i % 7) * 0.045; const hb = new THREE.Mesh(ballGeo, ballMat); hb.position.set(-1.75 + Math.cos(a) * rr, 0.68 + (i % 3) * 0.06 + rr * 0.4, -1.05 + Math.sin(a) * rr); feed.add(hb); heap.push(hb); }
-  const hoseBalls = []; for (let i = 0; i < 26; i++) { const hb = new THREE.Mesh(ballGeo, ballMat); feed.add(hb); hoseBalls.push(hb); }
-  fpart('feed', feed, [-2.5, 2.5, -1], 'Kugelvorrat mit Schlauch');
-  // Antrieb: Schrittmotor (NEMA) im eigenen Gehäuse, zur Kamera offen
-  fpart('drive', (() => {
-    const g = new THREE.Group();
-    const H = new THREE.Group(); H.position.set(3.55, -0.12, 0); g.add(H);
-    const wall = (w, h, d, x, y, z, m = jawMat) => { const o = mk(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); H.add(o); return o; };
-    const housingMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, metalness: 0.35, roughness: 0.45 });
-    wall(1.3, 0.08, 1.2, 0, 0.72, 0, housingMat); wall(1.3, 0.08, 1.2, 0, -0.72, 0, housingMat);
-    wall(1.3, 1.52, 0.08, 0, 0, -0.6, housingMat); wall(0.08, 1.52, 1.2, 0.65, 0, 0, housingMat);
-    const front = wall(0.08, 1.52, 1.2, -0.65, 0, 0, housingMat);
-    for (let i = 0; i < 5; i++) wall(0.9, 0.05, 0.01, 0, 0.45 - i * 0.12, -0.645, darkMat);
-    // offene Seite mit Rahmen
-    wall(1.3, 0.08, 0.06, 0, 0.72, 0.6, alu); wall(1.3, 0.08, 0.06, 0, -0.72, 0.6, alu); wall(0.06, 1.52, 0.06, 0.65, 0, 0.6, alu); wall(0.06, 1.52, 0.06, -0.65, 0, 0.6, alu);
-    // NEMA-Motor: quadratischer Körper, Endkappen, Schrauben
-    const motor = new THREE.Group(); motor.position.set(0.05, 0.12, 0); H.add(motor);
-    const mbody = mk(new THREE.BoxGeometry(0.55, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: 0x15171b, metalness: 0.3, roughness: 0.5 })); motor.add(mbody);
-    for (const x of [-0.31, 0.31]) { const c = mk(new THREE.BoxGeometry(0.07, 0.62, 0.62), steelDark); c.position.x = x; motor.add(c); }
-    for (const [y, z] of [[0.24, 0.24], [-0.24, 0.24], [0.24, -0.24], [-0.24, -0.24]]) { const sc = mk(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 10), steel); sc.rotation.z = Math.PI / 2; sc.position.set(-0.36, y, z); motor.add(sc); }
-    const boss = mk(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 20), steel); boss.rotation.z = Math.PI / 2; boss.position.set(-0.37, 0, 0); motor.add(boss);
-    const plug = mk(new THREE.BoxGeometry(0.14, 0.1, 0.18), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 })); plug.position.set(0.25, -0.36, 0.2); motor.add(plug);
-    const mount = mk(new THREE.BoxGeometry(0.06, 0.9, 0.9), alu); mount.position.set(-0.45, 0.0, 0); H.add(mount);
-    const board = mk(new THREE.BoxGeometry(0.6, 0.04, 0.45), new THREE.MeshStandardMaterial({ color: 0x1f7a4a, roughness: 0.6 })); board.position.set(0.15, -0.6, 0.05); H.add(board);
-    // Bedienfeld: Start-Taste und LED an der Front zur Kupplung hin
-    const startBtn = mk(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 20), padMat); startBtn.rotation.z = Math.PI / 2; startBtn.position.set(-0.7, -0.4, 0.38); H.add(startBtn);
-    const led = mk(new THREE.SphereGeometry(0.04, 12, 8), new THREE.MeshStandardMaterial({ color: 0x3ee08f, emissive: 0x3ee08f, emissiveIntensity: 1.2 })); led.position.set(-0.7, -0.2, 0.38); H.add(led);
-    // Welle mit Kupplungsstück zum Drehgelenk
-    const shaft = mk(new THREE.CylinderGeometry(0.05, 0.05, 0.55, 16), steel); shaft.rotation.z = Math.PI / 2; shaft.position.set(2.82, 0, 0); g.add(shaft);
-    const coup = mk(new THREE.CylinderGeometry(0.16, 0.16, 0.32, 24), alu); coup.rotation.z = Math.PI / 2; coup.position.set(2.62, 0, 0); g.add(coup);
-    for (let i = 0; i < 3; i++) { const gr = mk(new THREE.TorusGeometry(0.16, 0.012, 6, 24), darkMat); gr.rotation.y = Math.PI / 2; gr.position.set(2.52 + i * 0.1, 0, 0); g.add(gr); }
-    const feet = mk(new THREE.BoxGeometry(1.4, 0.14, 1.0), alu); feet.position.set(3.55, -0.96, 0); g.add(feet);
-    const legs = mk(new THREE.BoxGeometry(0.9, 0.62, 0.7), housingMat); legs.position.set(3.55, -1.33, 0); g.add(legs);
-    return g;
-  })(), [3, 0, 0], 'Schrittmotor (NEMA) im Gehäuse');
-
-  // Kugeln im Rohr (laufen, wenn die Befüllung aktiv ist)
-  const fall = []; for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(ballGeo, ballMat); b.visible = false; scene.add(b); fall.push(b); }
-
-  // ---------- Beschriftungen ----------
-  const labelsEl = $('exp-labels'), labels = [];
-  const addLabel = (text, obj, offset) => { if (!text) return; const el = document.createElement('span'); el.className = 'lbl'; el.textContent = text; labelsEl.appendChild(el); labels.push({ el, obj, offset: new THREE.Vector3(...offset), on: false }); return labels[labels.length - 1]; };
-  const L = {
-    housing: addLabel(parts.housing.label, parts.housing.g, [-0.6, 1.25, 0]),
-    swivel: addLabel(parts.swivel.label, parts.swivel.g, [1.2, 1.0, 0]),
-    race1: addLabel(parts.race1.label, parts.race1.g, [0.15, 0.85, 0]),
-    race2: addLabel(parts.race2.label, parts.race2.g, [0.48, -0.65, 0]),
-    oring: addLabel(parts.oring.label, parts.oring.g, [0.85, 0.75, 0]),
-    valve: addLabel(parts.valve.label, parts.valve.g, [-1.1, 0.75, 0]),
-    spring: addLabel(parts.spring.label, parts.spring.g, [-0.6, -0.45, 0]),
-    jawA: addLabel(fx.jawA.label, fx.jawA.g, [-0.6, 0.45, 1.3]),
-    rails: addLabel(fx.rails.label, fx.rails.g, [-0.6, -1.75, -1.6]),
-    grip: addLabel(fx.grip.label, fx.grip.g, [0.55, 2.35, 0.3]),
-    feed: addLabel(fx.feed.label, fx.feed.g, [-1.35, 3.6, -0.7]),
-    drive: addLabel(fx.drive.label, fx.drive.g, [3.55, 0.95, 0]),
-  };
-  const groups = { explode: ['housing', 'swivel', 'race1', 'race2', 'oring', 'valve', 'spring'], fixture: ['jawA', 'rails', 'grip', 'feed', 'drive'] };
-  const v3 = new THREE.Vector3();
-
-  // ---------- Zeitleiste über den Scrollfortschritt ----------
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const seg = (p, a, b) => ease(clamp((p - a) / (b - a)));
-  const story = $('exp-story');
-  let prog = 0, progGoal = 0;
-  function readScroll() {
-    const r = story.getBoundingClientRect(), vh = innerHeight;
-    progGoal = clamp(-r.top / Math.max(1, r.height - vh));
-  }
-  addEventListener('scroll', readScroll, { passive: true });
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
-  let swivelAngle = 0, lastT = 0, filled = [0, 0];
-  $('exp-cmax').textContent = String(N * 2);
-  function frame(tms) {
-    const t = tms / 1000, dt = lastT ? Math.min(0.05, t - lastT) : 0.016; lastT = t;
-    prog += (progGoal - prog) * (reduce ? 1 : Math.min(1, dt * 6));
-    const p = prog;
-    // Schritt-Anteile
-    const ex = seg(p, 0.18, 0.4) * (1 - seg(p, 0.48, 0.62));       // Explosion hin und zurück
-    const fxIn = seg(p, 0.52, 0.72);                                // Vorrichtung baut sich auf
-    const fill = clamp((p - 0.74) / 0.22);                          // Befüllung
-    // Kupplung
-    for (const [name, pt] of Object.entries(parts)) pt.g.position.copy(pt.explode).multiplyScalar(ex);
-    // Kugeln fehlen, solange die Vorrichtung noch nicht gefüllt hat
-    const showAll = p < 0.48;
-    const total = Math.floor(fill * N * 2);
-    filled = [Math.min(N, total), Math.max(0, total - N)];
-    races.forEach((r, k) => r.balls.forEach((b, i) => { b.visible = showAll || i < filled[k]; }));
-    // Drehgelenk und Kugeln drehen sich beim Befüllen
-    if (fill > 0 && fill < 1 && !reduce) swivelAngle += dt * 2.2;
-    parts.swivel.g.rotation.x = swivelAngle; races.forEach((r) => (r.g.rotation.x = swivelAngle));
-    // Schraubendreher nur am Anfang
-    driver.visible = p < 0.22;
-    driver.rotation.z = 0.35 + Math.sin(t * 3) * 0.12 * (reduce ? 0 : 1);
-    driver.position.y = 0.95 - seg(p, 0.12, 0.2) * 0.3;
-    // Vorrichtung
-    fixture.visible = fxIn > 0.001;
-    for (const f of Object.values(fx)) { f.g.position.copy(f.from).multiplyScalar(1 - fxIn); f.g.traverse((o) => { if (o.material && o.material !== tubeMat) { o.material.transparent = fxIn < 1; o.material.opacity = Math.max(0.05, fxIn); } }); }
-    // Kugeln im Rohr
-    const filling = fill > 0 && fill < 1;
-    const flow = filling && !reduce ? (t * 0.35) % (1 / hoseBalls.length) : 0;
-    hoseBalls.forEach((hb, i) => { const u = Math.min(1, i / hoseBalls.length + flow); hb.position.copy(hoseCurve.getPoint(u)); hb.visible = fill < 0.999 || i < 4; });
-    fall.forEach((b, i) => { b.visible = filling && i < 2; if (b.visible) { const ph = ((t * 1.6 + i * 0.5) % 1); b.position.set(0.15, 1.6 - ph * 0.62, 0); } });
-    pushBtn.position.y = 2.8 - (filling && !reduce ? Math.max(0, Math.sin(t * 6.2)) * 0.06 : 0);
-    magBalls.forEach((mb, i) => { mb.visible = fill < 0.999 && i < 9 - Math.floor(fill * 6); });
-    // Kamera: kreist langsam, zoomt zur Vorrichtung
-    const ang = -0.75 + p * 0.9 + Math.sin(t * 0.25) * 0.04;
-    const dist = 11.5 + fxIn * 2.2 + ex * 1.8;
-    const ctr = new THREE.Vector3(0.6 + fxIn * 0.9 - ex * 0.1, 0.2 + fxIn * 0.3, 0);
-    cam.position.set(ctr.x + Math.sin(ang) * dist, ctr.y + 3.2 + fxIn * 1.0, ctr.z + Math.cos(ang) * dist);
-    cam.lookAt(ctr);
-    renderer.render(scene, cam);
-    // Beschriftungen
-    const rb = box.getBoundingClientRect();
-    const showEx = ex > 0.85, showFx = fxIn > 0.95 && fill < 0.05;
-    for (const [k, l] of Object.entries(L)) {
-      if (!l) continue;
-      const on = (groups.explode.includes(k) && showEx) || (groups.fixture.includes(k) && showFx);
-      l.obj.getWorldPosition(v3); v3.add(l.offset).project(cam);
-      l.el.style.transform = `translate(${((v3.x + 1) / 2) * rb.width}px, ${((1 - v3.y) / 2) * rb.height - 22}px) translate(-50%, -50%)`;
-      l.el.style.opacity = on ? 1 : 0;
-    }
-    // Fortschritt und Zähler
-    document.querySelectorAll('#exp-story .progress b').forEach((b, i) => { b.style.width = `${clamp(p * 4 - i) * 100}%`; });
-    $('exp-counter').style.opacity = p > 0.7 ? 1 : 0; $('exp-cnt').textContent = String(p >= 0.96 ? N * 2 : total);
-    if (!reduce) requestAnimationFrame(frame);
+  // ---------- Renderer, Licht, Umgebung ----------
+  const box = $('exp-box'), canvas = $('exp-cv');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(26, 1.3, 20, 6000); cam.up.set(0, 0, 1);
+  const pm = new THREE.PMREMGenerator(renderer), env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x28303c, side: THREE.BackSide })));
+  // Lichtflächen wie im Fotostudio: große Decke, zwei Seiten, ein Streifen hinten
+  [[0, -3, 13, 16, 10, 0.5, 0xffffff, 2.6], [-13, -5, 4, 0.5, 12, 7, 0xffe6cc, 2.0], [13, -4, 3, 0.5, 10, 6, 0xd4e5ff, 1.6], [0, 13, 5, 20, 0.5, 3, 0xffffff, 2.2], [0, -13, 2, 20, 0.5, 7, 0xe8eefc, 1.25]].forEach(([x, y, z, w, d, h, c, k]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); env.add(m);
+  });
+  const rt = pm.fromScene(env, 0.03); scene.environment = rt.texture;
+  // three stellt Umgebungen mit y nach oben auf; hier zeigt z nach oben, das Studio ist darum schon in z gebaut
+  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(-260, -520, 760); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 100, far: 1900 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.6;
+  scene.add(key, key.target); key.target.position.set(50, 0, 0);
+  const rim = new THREE.DirectionalLight(0xbfd6ff, 1.6); rim.position.set(300, 600, 350); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ opacity: 0.3 })); floor.position.z = -133.5; floor.receiveShadow = true; scene.add(floor);
+
+  // ---------- Materialien ----------
+  const M = (color, metalness, roughness, o = {}) => new THREE.MeshStandardMaterial({ color, metalness, roughness, ...o });
+  // Ein Werkstoff für die ganze Vorrichtung, Stahl für alles, was sich dreht, Orange für alles, was man anfasst
+  const steel = () => M(0xc6ccd4, 1, 0.3), body = () => M(0x6a7587, 0.55, 0.42), dark = () => M(0x434b57, 0.3, 0.45), orange = () => M(0xff8a2a, 0.05, 0.42);
+  const mats = {
+    housing: steel, housing_cut: steel, housing_cut_b: steel, swivel: () => M(0xb4bcc6, 1, 0.24), seal: () => M(0x14161a, 0, 0.7), valve: () => M(0xd2a75a, 1, 0.28), spring: () => M(0x9aa3ae, 1, 0.35),
+    s_base: body, s_front: body, s_rear: body, s_cover: body, s_rods: () => M(0xe2e6eb, 1, 0.16), s_collars: orange, s_bolts: steel, s_light: () => M(0xff8a2a, 0, 0.4, { emissive: 0xff7a14, emissiveIntensity: 1 }),
+    cup: dark, shaft: () => M(0xd3d8de, 1, 0.22), bearings: () => M(0xaab1ba, 1, 0.42), coupler: () => M(0xd7dce2, 1, 0.3),
+    motor: dark, motor_metal: () => M(0xcfd5dc, 1, 0.35), controller: () => M(0x1d2026, 0.2, 0.35), display: () => M(0x2a1204, 0, 0.25, { emissive: 0xff7a14, emissiveIntensity: 0.55 }), knob: () => M(0xdfe3e8, 1, 0.25),
+    grip: dark, grip_cut: () => M(0x5d6878, 0.1, 0.55), closing_pin: orange, push_rod: () => M(0xd9dde3, 1, 0.25), push_button: orange, rod_spring: () => M(0x9aa3ae, 1, 0.35),
+    screwdriver: () => M(0xff8a2a, 0, 0.4), screwdriver_blade: () => M(0xd9dde3, 1, 0.25),
+  };
+  const mesh = (n) => { const m = new THREE.Mesh(geo[n], mats[n]()); m.castShadow = m.receiveShadow = true; return m; };
+  const setAlpha = (o, a) => { o.visible = a > 0.004; o.traverse((c) => { if (!c.isMesh || c.userData.glass) return; const t = a < 0.996; if (c.material.transparent !== t) { c.material.transparent = t; c.material.needsUpdate = true; } c.material.opacity = a; c.castShadow = a > 0.5; }); };
+  const group = (...names) => { const g = new THREE.Group(); names.forEach((n) => g.add(typeof n === 'string' ? mesh(n) : n)); scene.add(g); return g; };
+
+  // ---------- Kupplung ----------
+  const closed = group('housing'), cutA = group('housing_cut'), cutB = group('housing_cut_b');
+  const swivel = group('swivel'), seal = group('seal'), valve = group('valve'), spring = group('spring');
+  const N = 32, STEP = (Math.PI * 2) / N, RACE_R = 28.5, BALL = 2.6;
+  const ballGeo = new THREE.SphereGeometry(BALL, 20, 14), ballMat = M(0xf1f4f8, 1, 0.1);
+  const inst = (n) => { const m = new THREE.InstancedMesh(ballGeo, ballMat, n); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; };
+  const race = [{ x: 8, m: inst(N) }, { x: 22, m: inst(N) }];
+  const mat4 = new THREE.Matrix4();
+  const put = (im, i, x, y, z, s = 1) => { mat4.makeScale(s, s, s); mat4.setPosition(x, y, z); im.setMatrixAt(i, mat4); };
+
+  // Schraubendreher (bisherige Methode)
+  const driver = group('screwdriver', 'screwdriver_blade');
+  geo.screwdriver_blade.computeBoundingBox(); const tipZ = geo.screwdriver_blade.boundingBox.min.z;
+  driver.children.forEach((c) => { c.position.z = -tipZ; });
+
+  // ---------- Vorrichtung ----------
+  const F = {
+    base: { g: group('s_base'), from: [0, 0, -160], t: 0 },
+    front: { g: group('s_front'), from: [-170, 0, 0], t: 0.12 },
+    rods: { g: group('s_rods', 's_collars'), from: [-330, 0, 0], t: 0.26 },
+    rear: { g: group('s_rear'), from: [0, 0, 220], t: 0.2 },
+    cup: { g: group('cup'), from: [150, 0, 0], t: 0.44 },
+    shaft: { g: group('shaft'), from: [210, 0, 0], t: 0.48 },
+    bearings: { g: group('bearings', 's_bolts'), from: [0, 0, 190], t: 0.52 },
+    coupler: { g: group('coupler'), from: [0, 0, 220], t: 0.6 },
+    motor: { g: group('motor', 'motor_metal'), from: [260, 0, 0], t: 0.66 },
+    light: { g: group('s_light'), from: [0, 0, 0], t: 0.66 },
+  };
+  const caseG = group('s_cover', 'controller', 'display', 'knob');
+  // Griff: geschlossen und im Schnitt, damit man die Kugeln im Rohr sieht
+  const gripFull = mesh('grip'), gripCut = mesh('grip_cut'), pusher = new THREE.Group();
+  pusher.add(mesh('push_rod'), mesh('push_button'));
+  const grip = group(gripFull, gripCut, 'closing_pin', 'rod_spring', pusher);
+  caseG.children[3].position.set(226, -27, 0); // eigene Achse im CAD
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xd8ecff, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 });
+  const hose = new THREE.Mesh(new THREE.BufferGeometry(), glass); hose.userData.glass = true; hose.renderOrder = 3; scene.add(hose);
+  const hoseN = 175, column = inst(hoseN); column.castShadow = false;
+  let path = null, pathKey = '';
+  // Weg der Kugeln: Trichter, Schlauch, Rohr im Griff, Bohrung
+  function buildHose(gx, gz) {
+    const k = gx.toFixed(1) + gz.toFixed(1); if (k === pathKey) return; pathKey = k;
+    const top = V3(8 + gx, 0, 156 + gz);
+    // Der Schlauch verlässt das Bild nach oben, die Herkunft der Kugeln bleibt offen
+    const c = new THREE.CatmullRomCurve3([top, V3(8 + gx, 0, 200 + gz), V3(6 + gx * 0.9, 1, 245 + gz * 0.9), V3(-14 + gx * 0.5, 8, 330 + gz * 0.4), V3(-52, 22, 440), V3(-70, 30, 600), V3(-66, 30, 940)], false, 'centripetal');
+    hose.geometry.dispose(); hose.geometry = new THREE.TubeGeometry(c, 150, 4.9, 18, false);
+    const pts = [V3(8 + gx, 0, RACE_R + gz), ...c.getSpacedPoints(320)]; const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    path = { pts, len, total: len[len.length - 1] };
   }
-  function resize() { const r = box.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.fov = cam.aspect < 1 ? 42 : 32; cam.updateProjectionMatrix(); if (reduce) frame(performance.now()); }
+  const tmp = V3(0, 0, 0);
+  const along = (s) => { let lo = 0, hi = path.len.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path.len[m] <= s) lo = m; else hi = m; } return tmp.copy(path.pts[lo]).lerp(path.pts[hi], clamp((s - path.len[lo]) / (path.len[hi] - path.len[lo] || 1))); };
+
+  // ---------- Beschriftungen ----------
+  const labelsEl = $('exp-labels'), labels = [];
+  const label = (phase, text, obj, at, up = 1, small = true) => { const el = document.createElement('span'); el.className = 'lbl' + (up > 0 ? '' : ' below'); el.textContent = text; labelsEl.appendChild(el); labels.push({ phase, el, obj, at: V3(...at), up, small }); };
+  label('ex', 'Ventil mit Feder', valve, [-100, 0, 33], 1);
+  label('ex', 'Gehäuse', closed, [-30, 0, 32], 1);
+  label('ex', 'Kugelbahn 1', race[0].m, [8, 0, -31], -1);
+  label('ex', 'Kugelbahn 2', race[1].m, [22, 0, 31], 1);
+  label('ex', 'Dichtring', seal, [31, 0, -30], -1, false);
+  label('ex', 'Drehgelenk', swivel, [50, 0, 34], 1);
+  label('fx', 'Aufnahme', F.front.g, [-102, -62, -90], -1);
+  label('fx', 'Verbindungsstangen', F.rods.g, [4, -49, -69], -1);
+  label('fx', 'Formschluss', F.cup.g, [64, 0, 46], 1);
+  label('fx', 'Schrittmotor mit Getriebe', F.motor.g, [230, 0, 22], 1);
+  label('fi', 'Durchsichtiger Schlauch', hose, [-10, 7, 318], 1);
+  label('fi', 'Push-Button', grip, [-24, 0, 196], 1);
+  label('fi', 'Antrieb unter der Haube', caseG, [226, 0, 74], 1, false);
+
+  // ---------- Ablauf ----------
+  const story = $('exp-story'), nSteps = story.querySelectorAll('.step').length, bars = story.querySelectorAll('.progress b');
+  let prog = 0, goal = 0, W = 1, H = 1, aspect = 1.3, yaw = 0, yawGoal = 0, visible = true;
+  const readScroll = () => { const r = story.getBoundingClientRect(); goal = clamp(-r.top / Math.max(1, r.height - innerHeight)); };
+  // Kamera-Stationen: [p, Blickpunkt, Winkel (Grad), Höhe (Grad), Breite des Ausschnitts, Höhe des Ausschnitts]
+  const SHOTS = [
+    [0.00, [-10, 0, 45], -28, 20, 330, 300], [0.10, [-10, 0, 40], -24, 20, 320, 280],
+    [0.18, [38, 0, 0], -26, 24, 520, 240], [0.31, [38, 0, 0], -14, 22, 520, 240],
+    [0.38, [60, 0, -40], -34, 24, 540, 300], [0.50, [72, 0, -40], 24, 24, 500, 300], [0.58, [70, 0, -30], 22, 24, 520, 330],
+    [0.66, [62, 0, 78], 12, 16, 490, 470], [0.71, [4, 0, 85], 10, 16, 200, 265], [0.90, [16, 0, 85], 16, 16, 200, 265],
+    [0.97, [62, 0, 58], -30, 19, 520, 460], [1.00, [62, 0, 58], -34, 19, 520, 460]];
+  const shot = (p) => { let i = 0; while (i < SHOTS.length - 2 && p > SHOTS[i + 1][0]) i++; const a = SHOTS[i], b = SHOTS[i + 1], t = clamp((p - a[0]) / (b[0] - a[0])), k = t * t * (3 - 2 * t), L = (x, y) => x + (y - x) * k; return { c: a[1].map((v, j) => L(v, b[1][j])), az: L(a[2], b[2]), el: L(a[3], b[3]), w: L(a[4], b[4]), h: L(a[5], b[5]) }; };
+
+  let lastT = 0, spin = 0;
+  const cnt = $('exp-cnt'), counter = $('exp-counter'); $('exp-cmax').textContent = String(N * 2);
+  function draw(ms) {
+    const t = ms / 1000, dt = lastT ? Math.min(0.05, t - lastT) : 0.016; lastT = t;
+    prog += (goal - prog) * (reduce ? 1 : Math.min(1, dt * 6)); if (Math.abs(goal - prog) < 1e-5) prog = goal;
+    yaw += (yawGoal - yaw) * Math.min(1, dt * 8);
+    const p = prog;
+    const ex = seg(p, 0.11, 0.2) * (1 - seg(p, 0.31, 0.39));
+    const build = clamp((p - 0.36) / 0.15);
+    const cased = seg(p, 0.555, 0.62), feedIn = seg(p, 0.585, 0.665);
+    const fA = clamp((p - 0.7) / 0.085), turn = clamp((p - 0.785) / 0.055), fB = clamp((p - 0.84) / 0.085);
+    const nA = fA * N, nB = fB * N, out = seg(p, 0.925, 0.96);
+
+    // Kupplung: zerlegen, wieder zusammensetzen, im Schnitt befüllen
+    const sx = (o, d) => { o.position.x = d * ex; };
+    sx(valve, -118); sx(spring, -62); sx(seal, 118); sx(swivel, 142);
+    const shell = Math.max(1 - seg(p, 0.1, 0.13), seg(p, 0.36, 0.4) * (1 - seg(p, 0.655, 0.695)), turn > 0 && turn < 1 ? Math.min(seg(turn, 0, 0.22), 1 - seg(turn, 0.78, 1)) : 0, out);
+    setAlpha(closed, shell); cutA.visible = turn < 0.5 && shell < 0.996; cutB.visible = turn >= 0.5 && shell < 0.996;
+    const half = seg(turn, 0.22, 0.78) * Math.PI;
+    if (p > 0.96 && !reduce) spin += dt * 1.1; else spin *= 1 - Math.min(1, dt * 6);
+    const th = nA * STEP + half + nB * STEP + spin;
+    closed.rotation.x = half;
+    for (const o of [swivel, F.cup.g, F.shaft.g, F.coupler.g]) o.rotation.x = th;
+
+    // Kugeln in den Bahnen
+    const empty = seg(p, 0.29, 0.345);
+    race.forEach((r, k) => {
+      const n = k ? nB : nA, base = k ? nA * STEP + half : 0, filling = p > 0.6;
+      r.m.position.x = [52, 84][k] * ex;
+      for (let j = 0; j < N; j++) {
+        const s = filling ? (j <= n && n > 0 ? 1 : 0) : p < 0.11 ? 0 : 1 - empty;
+        const a = filling ? th - base - j * STEP : j * STEP;
+        put(r.m, j, r.x, -Math.sin(a) * RACE_R, Math.cos(a) * RACE_R, s);
+      }
+      r.m.instanceMatrix.needsUpdate = true;
+    });
+
+    // Schraubendreher schiebt Kugel für Kugel nach
+    const dOut = seg(p, 0.075, 0.12), poke = reduce ? 0 : Math.pow(Math.max(0, Math.sin(t * 2.6)), 2);
+    setAlpha(driver, 1 - dOut); driver.position.set(8 + dOut * 20, 0, 31 + (1 - poke) * 9 + dOut * 150); driver.rotation.set(0.1, 0.16, 0);
+
+    // Vorrichtung baut sich Teil für Teil auf
+    for (const f of Object.values(F)) { const k = seg(build, f.t, f.t + 0.34); setAlpha(f.g, clamp(k * 1.6)); f.g.position.set(...f.from.map((v) => v * (1 - k))); }
+    setAlpha(caseG, clamp(cased * 2)); caseG.position.z = (1 - cased) * 230;
+
+    // Griff, Schlauch, Trichter
+    const lift = seg(turn, 0, 0.25) * (1 - seg(turn, 0.75, 1)) * 34, gx = seg(turn, 0.25, 0.75) * 14, drop = (1 - feedIn) * 150;
+    grip.position.set(gx, 0, lift + drop); 
+    setAlpha(grip, clamp(feedIn * 1.6));
+    const open = p > 0.68 && p < 0.945; gripFull.visible = feedIn > 0.004 && !open; gripCut.visible = open;
+    buildHose(gx, lift); hose.visible = feedIn > 0.3; glass.opacity = 0.26 * clamp((feedIn - 0.3) * 1.5); hose.position.z = drop;
+    const running = (fA > 0 && fA < 1) || (fB > 0 && fB < 1), phase = running ? (fB > 0 ? nB : nA) : 0;
+    const press = running ? 0.5 - 0.5 * Math.cos(phase * Math.PI / 2) : 0; pusher.position.set(1.9 * press, 0, -7.8 * press);
+    const frac = phase - Math.floor(phase), gap = BALL * 2 + 0.35, from = running ? 0 : 20;
+    for (let i = 0; i < hoseN; i++) { const s = (i + 1 - frac) * gap; const ok = hose.visible && s > from && s < path.total; if (ok) along(s); put(column, i, tmp.x, tmp.y, tmp.z + drop, ok ? 1 : 0); }
+    column.instanceMatrix.needsUpdate = true;
+    F.light.g.children[0].material.emissiveIntensity = running && !reduce ? 1.3 + 0.5 * Math.sin(t * 5) : 1.1;
+
+    // Kamera
+    const s = shot(p), az = THREE.MathUtils.degToRad(s.az + (reduce ? 0 : Math.sin(t * 0.3) * 1.5)) + yaw, el = THREE.MathUtils.degToRad(s.el);
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), dist = Math.max(s.h / 2 / tan, s.w / 2 / tan / aspect) * 1.12 + 40;
+    cam.position.set(s.c[0] + Math.sin(az) * Math.cos(el) * dist, s.c[1] - Math.cos(az) * Math.cos(el) * dist, s.c[2] + Math.sin(el) * dist);
+    cam.lookAt(s.c[0], s.c[1], s.c[2]);
+    renderer.render(scene, cam);
+
+    // Beschriftungen: im Bild halten, Überlappungen auseinanderschieben
+    const on = { ex: ex > 0.9, fx: build >= 1 && cased < 0.02, fi: feedIn > 0.98 && fA < 0.01 && p < 0.7 }, placed = [];
+    for (const l of labels) {
+      const show = on[l.phase] && (l.small || W > 520); l.el.style.opacity = show ? 1 : 0; if (!show) continue;
+      tmp.copy(l.at).add(l.obj.position).project(cam);
+      const ax = ((tmp.x + 1) / 2) * W, ay = ((1 - tmp.y) / 2) * H, w = l.el.offsetWidth, h = l.el.offsetHeight;
+      const x = clamp(ax, w / 2 + 8, W - w / 2 - 8); let len = 20;
+      const hit = () => placed.some((q) => Math.abs(q.x - x) < (q.w + w) / 2 + 6 && Math.abs(q.y - (ay - l.up * (len + h / 2))) < h + 4);
+      while (hit() && len < 140) len += 8;
+      const y = clamp(ay - l.up * (len + h / 2), h / 2 + 6, H - h / 2 - 26); placed.push({ x, y, w });
+      l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; l.el.style.setProperty('--len', Math.max(0, Math.abs(ay - y) - h / 2) + 'px'); l.el.style.setProperty('--dx', clamp(ax - x, -w / 2 + 6, w / 2 - 6) + 'px');
+    }
+    bars.forEach((b, i) => { b.style.width = `${clamp(p * (nSteps - 1) - i + 0.5) * 100}%`; });
+    counter.style.opacity = p > 0.69 ? 1 : 0; cnt.textContent = String(Math.min(N, Math.floor(nA + 1e-6)) + Math.min(N, Math.floor(nB + 1e-6)));
+  }
+  let raf = 0, slow = 0, frames = 0, last = 0, ratio = Math.min(2, devicePixelRatio || 1);
+  const loop = (ms) => {
+    raf = 0; if (!visible) return;
+    const d = ms - last; last = ms;
+    if (d < 400 && ++frames > 20) { slow = slow * 0.95 + d * 0.05; if (frames > 80 && slow > 30 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.75); frames = 0; slow = 0; renderer.setPixelRatio(ratio); resize(); } }
+    draw(ms); raf = requestAnimationFrame(loop);
+  };
+  function resize() { const r = box.getBoundingClientRect(); W = r.width; H = r.height; renderer.setSize(W, H, false); aspect = W / H; cam.aspect = aspect; cam.updateProjectionMatrix(); if (reduce) draw(performance.now()); }
+  const theme = () => { const l = isLight(); floor.material.opacity = l ? 0.2 : 0.42; renderer.toneMappingExposure = l ? 1.1 : 1.0; if (reduce) draw(performance.now()); };
+
+  // Ziehen dreht die Ansicht, senkrechtes Wischen scrollt weiter
+  let drag = null; box.style.touchAction = 'pan-y';
+  box.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y0: yawGoal }; box.setPointerCapture(e.pointerId); box.classList.add('drag'); });
+  box.addEventListener('pointermove', (e) => { if (drag) { yawGoal = clamp(drag.y0 - (e.clientX - drag.x) * 0.008, -2.6, 2.6); if (reduce) { yaw = yawGoal; draw(performance.now()); } } });
+  const end = () => { drag = null; box.classList.remove('drag'); }; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  addEventListener('scroll', () => { readScroll(); if (!drag) yawGoal *= 0.97; if (reduce) draw(performance.now()); }, { passive: true });
+  readScroll(); prog = goal; buildHose(0, 0); resize(); theme();
   new ResizeObserver(resize).observe(box);
-  const applyTheme = () => { shadowCatcher.material.opacity = isLight() ? 0.18 : 0.35; renderer.toneMappingExposure = isLight() ? 1.15 : 1.05; };
-  new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  applyTheme(); readScroll(); resize();
-  if (reduce) { addEventListener('scroll', () => frame(performance.now()), { passive: true }); frame(performance.now()); } else requestAnimationFrame(frame);
+  new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', theme);
+  if (!reduce) { visible = false; new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible && !raf) { lastT = 0; raf = requestAnimationFrame(loop); } }).observe(box); }
+  box.classList.add('ready');
 }

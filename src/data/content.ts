@@ -18,7 +18,7 @@ export const person = {
 };
 
 export const stats = [
-  { value: 47, prefix: '+', suffix: ' %', label: 'Effizienz in einem Montageschritt (Bachelorarbeit, Stäubli)' },
+  { value: 47, prefix: '', suffix: ' %', label: 'schneller als Ungeübte von Hand, mit meiner Montagevorrichtung (Bachelorarbeit, Stäubli)' },
   { value: 20, prefix: '−', suffix: ' %', label: 'manueller Aufwand in der Rechnungsprüfung (Power Automate)' },
   { value: 21, prefix: '', suffix: '', label: 'Prozesse in BPMN 2.0 aufgenommen und analysiert' },
   { value: 100, prefix: '~', suffix: '', label: 'Mitglieder im Verein, als Vorstand Finanzen und Recht verantwortet' },
@@ -59,16 +59,16 @@ export const projects: Project[] = [
   {
     id: 'staeubli',
     kicker: 'Bachelorarbeit · Stäubli',
-    title: 'Ein Prototyp, der einen Montageschritt um 47 % beschleunigt',
+    title: 'Ein Prototyp, der einen mühsamen Montageschritt beschleunigt',
     org: 'Stäubli, Norderstedt',
     logo: 'stb',
     period: '2023 – 2024',
     problem: 'Die Kugelabfüllung in der Montage war manuell, langsam und fehleranfällig.',
     approach:
       'Prozessaufnahme vor Ort, Konstruktion einer neuen Vorrichtung in CAD, Prototypenbau und Test in der Linie. Parallel Materialfluss-Simulation für den Reinraum einer neuen Produktreihe.',
-    result: 'Effizienzsteigerung um 47 % im betrachteten Montageschritt.',
+    result: 'Im Test war der Montageschritt 47 % schneller als bei Ungeübten von Hand und 22 % schneller als bei einem geübten Monteur.',
     tags: ['Konstruktion', 'CAD', 'Prozessoptimierung', 'Simulation'],
-    metric: '+47 %',
+    metric: '47 %',
   },
   {
     id: 'hanseatic',
@@ -106,7 +106,7 @@ export const timeline: Station[] = [
   { period: '10/2024 – heute', title: 'Werkstudent Procurement Excellence', org: 'Beiersdorf AG', text: 'Digitalization & Insights: Power BI, Reporting-Automatisierung, Risk Management.', type: 'work', logos: ['bdf'] },
   { period: '09/2025 – 01/2026', title: 'Auslandssemester', org: 'Beijing Normal University', text: 'M.Sc. World Economy and China an einer der zehn besten Universitäten Chinas.', type: 'edu', logos: ['bnu'] },
   { period: '10/2024 – 01/2027', title: 'M.Sc. Wirtschaftsingenieurwesen', org: 'Universität Hamburg · HAW · HSU', text: 'Schwerpunkt Produktentwicklung, Masterarbeit am Fraunhofer IAPT.', type: 'edu', logos: ['uhh', 'haw', 'hsu'] },
-  { period: '2023 – 2024', title: 'Bachelorand, Werkstudent, Praktikant', org: 'Stäubli', text: 'Montage-Prototyp (+47 %), Materialfluss-Simulation, Einkaufs-Cockpit, Bestandsprognose.', type: 'work', logos: ['stb'] },
+  { period: '2023 – 2024', title: 'Bachelorand, Werkstudent, Praktikant', org: 'Stäubli', text: 'Montage-Prototyp, Materialfluss-Simulation, Einkaufs-Cockpit, Bestandsprognose.', type: 'work', logos: ['stb'] },
   { period: '04/2021 – heute', title: 'Vorstand & Projektleitung', org: 'Hanseatic Consulting', text: 'Vorstand Finanzen und Recht, Projekte zu Prozessoptimierung und Automatisierung.', type: 'work', logos: ['hc'] },
   { period: '11/2020 – 04/2024', title: 'B.Sc. Wirtschaftsingenieurwesen', org: 'Universität Hamburg · HAW', text: 'Schwerpunkt Operations und Supply Chain Management, Bachelorarbeit bei Stäubli.', type: 'edu', logos: ['uhh', 'haw'] },
 ];
